@@ -1,5 +1,6 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
+import '../utils/validators.dart';
 import 'firestore_service.dart';
 
 /// User-facing exception thrown by [AuthService].
@@ -29,13 +30,26 @@ class AuthService {
 
   Future<UserModel> registerWithEmail({
     required String name,
+    required String username,
     required String email,
     required String password,
   }) async {
     final trimmedName = name.trim();
     final trimmedEmail = email.trim();
+    final cleanedUsername = Validators.normalizeUsername(username);
+
+    final usernameError = Validators.validateUsername(cleanedUsername);
+    if (usernameError != null) {
+      throw AuthFailure(usernameError);
+    }
 
     try {
+      final available =
+          await _firestoreService.isUsernameAvailable(cleanedUsername);
+      if (!available) {
+        throw AuthFailure('Username @$cleanedUsername is already taken.');
+      }
+
       final credential = await _auth.createUserWithEmailAndPassword(
         email: trimmedEmail,
         password: password,
@@ -51,12 +65,20 @@ class AuthService {
       final userModel = UserModel(
         uid: user.uid,
         name: trimmedName,
+        username: cleanedUsername,
+        usernameLowercase: cleanedUsername.toLowerCase(),
         email: user.email ?? trimmedEmail,
         photoURL: user.photoURL ?? '',
+        isOnline: true,
       );
 
-      await _firestoreService.createUserProfile(userModel);
+      await _firestoreService.createUserWithUniqueUsername(
+        user: userModel,
+        username: cleanedUsername,
+      );
       return userModel;
+    } on UsernameException catch (e) {
+      throw AuthFailure(e.message);
     } on FirebaseAuthException catch (e) {
       throw AuthFailure(_mapAuthError(e));
     } on FirebaseException catch (e) {
@@ -102,6 +124,10 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    final uid = _auth.currentUser?.uid;
+    if (uid != null) {
+      await _firestoreService.setUserPresence(uid, isOnline: false);
+    }
     await _auth.signOut();
   }
 

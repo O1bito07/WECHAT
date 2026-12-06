@@ -30,6 +30,24 @@ service cloud.firestore {
         && request.auth.uid in chatDocAfter(chatId).data.participants;
     }
 
+    // Unique username reservation index:
+    // - Anyone can check a specific username doc (get) for live availability,
+    //   but listing all usernames is blocked.
+    // - Only the authenticated owner can claim or release their own username.
+    match /usernames/{usernameLowercase} {
+      allow get: if true;
+      allow list: if false;
+
+      allow create: if isSignedIn()
+        && usernameLowercase.matches('^[a-z0-9_]{4,20}$')
+        && request.resource.data.uid == request.auth.uid;
+
+      allow update: if false;
+
+      allow delete: if isSignedIn()
+        && resource.data.uid == request.auth.uid;
+    }
+
     // User profiles: authenticated users can discover/search users,
     // but only the owner can create, update, or delete their own profile.
     match /users/{userId} {
@@ -54,7 +72,6 @@ service cloud.firestore {
 
     // One-to-one conversations: strictly restricted to participants.
     match /chats/{chatId} {
-      // Allow get when checking existence of a deterministic chatId, or when participant.
       allow get: if isSignedIn()
         && (resource == null || request.auth.uid in resource.data.participants);
 
@@ -93,6 +110,12 @@ service cloud.firestore {
         allow delete: if isChatParticipant(chatId)
           && resource.data.senderId == request.auth.uid;
       }
+    }
+
+    // Publicly readable app version config; writes are blocked from clients.
+    match /app_config/{docId} {
+      allow get: if true;
+      allow list, write: if false;
     }
 
     // Deny all other access by default.

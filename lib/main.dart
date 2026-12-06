@@ -3,15 +3,20 @@ import 'package:firebase_core/firebase_core.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'firebase_options.dart';
+import 'models/user_model.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
 import 'screens/register_screen.dart';
 import 'screens/settings_screen.dart';
 import 'screens/user_search_screen.dart';
+import 'screens/username_setup_screen.dart';
 import 'screens/welcome_screen.dart';
+import 'services/firestore_service.dart';
+import 'services/update_service.dart';
 import 'utils/app_theme.dart';
 import 'utils/theme_controller.dart';
+import 'widgets/update_dialog.dart';
 import 'widgets/wechat_logo.dart';
 
 Future<void> main() async {
@@ -44,12 +49,14 @@ class WeChatApp extends StatelessWidget {
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
           themeMode: themeController.themeMode,
-          home: homeOverride ?? const _AuthGate(),
+          home: homeOverride ?? _AuthGate(themeController: themeController),
           routes: {
             WelcomeScreen.routeName: (_) => const WelcomeScreen(),
             LoginScreen.routeName: (_) => const LoginScreen(),
             RegisterScreen.routeName: (_) => const RegisterScreen(),
-            HomeScreen.routeName: (_) => const HomeScreen(),
+            UsernameSetupScreen.routeName: (_) => const UsernameSetupScreen(),
+            HomeScreen.routeName: (_) =>
+                HomeScreen(themeController: themeController),
             UserSearchScreen.routeName: (_) => const UserSearchScreen(),
             ProfileScreen.routeName: (_) => const ProfileScreen(),
             SettingsScreen.routeName: (_) =>
@@ -61,9 +68,29 @@ class WeChatApp extends StatelessWidget {
   }
 }
 
-/// Listens to Firebase Authentication state to preserve sessions across restarts.
-class _AuthGate extends StatelessWidget {
-  const _AuthGate();
+/// Listens to Firebase Authentication state, checks for app updates on startup,
+/// and routes existing users without a `@username` to [UsernameSetupScreen].
+class _AuthGate extends StatefulWidget {
+  final ThemeController themeController;
+
+  const _AuthGate({required this.themeController});
+
+  @override
+  State<_AuthGate> createState() => _AuthGateState();
+}
+
+class _AuthGateState extends State<_AuthGate> {
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdates());
+  }
+
+  Future<void> _checkUpdates() async {
+    final result = await UpdateService().checkForUpdate();
+    if (!mounted) return;
+    await showUpdateDialogIfNeeded(context: context, result: result);
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -85,11 +112,29 @@ class _AuthGate extends StatelessWidget {
           );
         }
 
-        if (snapshot.hasData && snapshot.data != null) {
-          return const HomeScreen();
+        final authUser = snapshot.data;
+        if (authUser == null) {
+          return const WelcomeScreen();
         }
 
-        return const WelcomeScreen();
+        return StreamBuilder<UserModel?>(
+          stream: FirestoreService().streamUserProfile(authUser.uid),
+          builder: (context, profileSnap) {
+            if (profileSnap.connectionState == ConnectionState.waiting &&
+                !profileSnap.hasData) {
+              return const Scaffold(
+                body: Center(child: CircularProgressIndicator()),
+              );
+            }
+
+            final profile = profileSnap.data;
+            if (profile != null && profile.username.trim().isEmpty) {
+              return const UsernameSetupScreen();
+            }
+
+            return HomeScreen(themeController: widget.themeController);
+          },
+        );
       },
     );
   }

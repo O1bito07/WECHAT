@@ -7,17 +7,25 @@ import '../services/chat_service.dart';
 import '../services/firestore_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/date_formatter.dart';
+import '../utils/theme_controller.dart';
+import '../utils/validators.dart';
 import '../widgets/user_avatar.dart';
 import '../widgets/user_tile.dart';
 import '../widgets/wechat_logo.dart';
 import 'chat_screen.dart';
+import 'profile_screen.dart';
+import 'settings_screen.dart';
+import 'user_search_screen.dart';
 
-/// Main authenticated dashboard displaying current user info, search bar,
-/// recent conversations with last-message previews, and registered contacts.
+/// Main authenticated dashboard with WhatsApp-inspired navigation:
+/// Bottom navigation (Chats, Search, Profile, Settings) on mobile and
+/// a two-panel messaging layout on desktop/web.
 class HomeScreen extends StatefulWidget {
   static const String routeName = '/home';
 
-  const HomeScreen({super.key});
+  final ThemeController? themeController;
+
+  const HomeScreen({super.key, this.themeController});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -30,7 +38,7 @@ class _HomeScreenState extends State<HomeScreen> {
   final _chatService = ChatService();
 
   String _searchQuery = '';
-  int _selectedTabIndex = 0; // 0 = Chats, 1 = People
+  int _navIndex = 0; // 0: Chats, 1: Search, 2: Profile, 3: Settings
   UserModel? _selectedPeer;
 
   @override
@@ -66,7 +74,10 @@ class _HomeScreenState extends State<HomeScreen> {
 
   void _openConversation(String currentUid, UserModel peer, bool isWide) {
     if (isWide) {
-      setState(() => _selectedPeer = peer);
+      setState(() {
+        _selectedPeer = peer;
+        _navIndex = 0;
+      });
       return;
     }
 
@@ -92,6 +103,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final currentUid = authUser.uid;
     final theme = Theme.of(context);
     final isWide = MediaQuery.of(context).size.width >= 840;
+    final themeController = widget.themeController ?? ThemeController();
 
     return StreamBuilder<UserModel?>(
       stream: _firestoreService.streamUserProfile(currentUid),
@@ -108,88 +120,89 @@ class _HomeScreenState extends State<HomeScreen> {
 
         return Scaffold(
           appBar: AppBar(
-            titleSpacing: 16,
-            title: Row(
-              children: [
-                const WechatLogo(size: 34, showTitle: false),
-                const SizedBox(width: 10),
-                const Text('WECHAT'),
-                if (isWide) ...[
-                  const SizedBox(width: 12),
-                  Container(
-                    padding: const EdgeInsets.symmetric(
-                      horizontal: 10,
-                      vertical: 4,
+            backgroundColor: theme.brightness == Brightness.dark
+                ? AppColors.darkSurface
+                : AppColors.primaryGreen,
+            foregroundColor: AppColors.pureWhite,
+            titleTextStyle: const TextStyle(
+              color: AppColors.pureWhite,
+              fontSize: 20,
+              fontWeight: FontWeight.w700,
+              letterSpacing: 0.4,
+            ),
+            title: const Text('WECHAT'),
+            actions: [
+              IconButton(
+                tooltip: 'Search by @username',
+                onPressed: () {
+                  if (isWide) {
+                    setState(() => _navIndex = 1);
+                  } else {
+                    Navigator.of(context).pushNamed('/search');
+                  }
+                },
+                icon: const Icon(Icons.search_rounded),
+              ),
+              PopupMenuButton<String>(
+                icon: const Icon(Icons.more_vert_rounded),
+                onSelected: (value) {
+                  if (value == 'profile') {
+                    Navigator.of(context).pushNamed('/profile');
+                  } else if (value == 'settings') {
+                    Navigator.of(context).pushNamed('/settings');
+                  } else if (value == 'logout') {
+                    _confirmLogout();
+                  }
+                },
+                itemBuilder: (_) => const [
+                  PopupMenuItem(
+                    value: 'profile',
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(Icons.person_outline_rounded),
+                      title: Text('Profile'),
                     ),
-                    decoration: BoxDecoration(
-                      color: theme.colorScheme.primaryContainer,
-                      borderRadius: BorderRadius.circular(20),
+                  ),
+                  PopupMenuItem(
+                    value: 'settings',
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(Icons.settings_outlined),
+                      title: Text('Settings'),
                     ),
-                    child: Text(
-                      'Real-Time Chat',
-                      style: theme.textTheme.labelSmall?.copyWith(
-                        color: theme.colorScheme.onPrimaryContainer,
-                        fontWeight: FontWeight.w700,
-                      ),
+                  ),
+                  PopupMenuItem(
+                    value: 'logout',
+                    child: ListTile(
+                      dense: true,
+                      leading: Icon(Icons.logout_rounded),
+                      title: Text('Logout'),
                     ),
                   ),
                 ],
-              ],
-            ),
-            actions: [
-              IconButton(
-                tooltip: 'Find users',
-                onPressed: () => Navigator.of(context).pushNamed('/search'),
-                icon: const Icon(Icons.person_search_rounded),
-              ),
-              IconButton(
-                tooltip: 'Settings',
-                onPressed: () => Navigator.of(context).pushNamed('/settings'),
-                icon: const Icon(Icons.settings_outlined),
-              ),
-              IconButton(
-                tooltip: 'Logout',
-                onPressed: _confirmLogout,
-                icon: const Icon(Icons.logout_rounded),
               ),
               Padding(
-                padding: const EdgeInsets.only(right: 12, left: 4),
+                padding: const EdgeInsets.only(right: 12, left: 2),
                 child: InkWell(
                   borderRadius: BorderRadius.circular(24),
                   onTap: () => Navigator.of(context).pushNamed('/profile'),
-                  child: Tooltip(
-                    message: 'Profile (${currentUser.name})',
-                    child: UserAvatar(
-                      name: currentUser.name,
-                      photoUrl: currentUser.photoURL,
-                      colorSeed: currentUser.uid,
-                      radius: 17,
-                    ),
+                  child: UserAvatar(
+                    name: currentUser.name,
+                    photoUrl: currentUser.photoURL,
+                    colorSeed: currentUser.uid,
+                    radius: 16,
                   ),
                 ),
               ),
             ],
           ),
-          body: SafeArea(
-            child: StreamBuilder<List<UserModel>>(
-              stream: _firestoreService.streamAllOtherUsers(currentUid),
-              builder: (context, usersSnap) {
-                return StreamBuilder<List<ChatModel>>(
-                  stream: _chatService.streamUserChats(currentUid),
-                  builder: (context, chatsSnap) {
-                    final sidebar = _buildSidebar(
-                      context: context,
-                      theme: theme,
-                      currentUser: currentUser,
-                      usersSnap: usersSnap,
-                      chatsSnap: chatsSnap,
-                      isWide: isWide,
-                    );
-
-                    if (!isWide) {
-                      return sidebar;
-                    }
-
+          body: StreamBuilder<List<UserModel>>(
+            stream: _firestoreService.streamAllOtherUsers(currentUid),
+            builder: (context, usersSnap) {
+              return StreamBuilder<List<ChatModel>>(
+                stream: _chatService.streamUserChats(currentUid),
+                builder: (context, chatsSnap) {
+                  if (isWide) {
                     return Row(
                       children: [
                         Container(
@@ -202,7 +215,22 @@ class _HomeScreenState extends State<HomeScreen> {
                               ),
                             ),
                           ),
-                          child: sidebar,
+                          child: Column(
+                            children: [
+                              Expanded(
+                                child: _buildTabContent(
+                                  context: context,
+                                  theme: theme,
+                                  currentUser: currentUser,
+                                  usersSnap: usersSnap,
+                                  chatsSnap: chatsSnap,
+                                  themeController: themeController,
+                                  isWide: true,
+                                ),
+                              ),
+                              _buildBottomNav(theme),
+                            ],
+                          ),
                         ),
                         Expanded(
                           child: _selectedPeer != null
@@ -214,30 +242,107 @@ class _HomeScreenState extends State<HomeScreen> {
                                 )
                               : _EmptyDetailPane(
                                   currentUser: currentUser,
-                                  onSearchTap: () => Navigator.of(context)
-                                      .pushNamed('/search'),
+                                  onSearchTap: () =>
+                                      setState(() => _navIndex = 1),
                                 ),
                         ),
                       ],
                     );
-                  },
-                );
-              },
-            ),
+                  }
+
+                  return _buildTabContent(
+                    context: context,
+                    theme: theme,
+                    currentUser: currentUser,
+                    usersSnap: usersSnap,
+                    chatsSnap: chatsSnap,
+                    themeController: themeController,
+                    isWide: false,
+                  );
+                },
+              );
+            },
           ),
-          floatingActionButton: isWide
-              ? null
-              : FloatingActionButton.extended(
-                  onPressed: () => Navigator.of(context).pushNamed('/search'),
-                  icon: const Icon(Icons.add_comment_rounded),
-                  label: const Text('New Chat'),
-                ),
+          bottomNavigationBar: isWide ? null : _buildBottomNav(theme),
+          floatingActionButton: (!isWide && _navIndex == 0)
+              ? FloatingActionButton(
+                  onPressed: () => setState(() => _navIndex = 1),
+                  backgroundColor: AppColors.primaryGreen,
+                  foregroundColor: AppColors.pureWhite,
+                  tooltip: 'New Chat',
+                  child: const Icon(Icons.add_comment_rounded),
+                )
+              : null,
         );
       },
     );
   }
 
-  Widget _buildSidebar({
+  Widget _buildBottomNav(ThemeData theme) {
+    return NavigationBar(
+      selectedIndex: _navIndex,
+      onDestinationSelected: (index) => setState(() => _navIndex = index),
+      destinations: const [
+        NavigationDestination(
+          icon: Icon(Icons.chat_outlined),
+          selectedIcon: Icon(Icons.chat_rounded),
+          label: 'Chats',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.search_rounded),
+          selectedIcon: Icon(Icons.person_search_rounded),
+          label: 'Search',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.person_outline_rounded),
+          selectedIcon: Icon(Icons.person_rounded),
+          label: 'Profile',
+        ),
+        NavigationDestination(
+          icon: Icon(Icons.settings_outlined),
+          selectedIcon: Icon(Icons.settings_rounded),
+          label: 'Settings',
+        ),
+      ],
+    );
+  }
+
+  Widget _buildTabContent({
+    required BuildContext context,
+    required ThemeData theme,
+    required UserModel currentUser,
+    required AsyncSnapshot<List<UserModel>> usersSnap,
+    required AsyncSnapshot<List<ChatModel>> chatsSnap,
+    required ThemeController themeController,
+    required bool isWide,
+  }) {
+    switch (_navIndex) {
+      case 1:
+        return UserSearchScreen(
+          embedded: true,
+          onUserSelected: (peer) =>
+              _openConversation(currentUser.uid, peer, isWide),
+        );
+      case 2:
+        return const ProfileScreen(embedded: true);
+      case 3:
+        return SettingsScreen(
+          themeController: themeController,
+          embedded: true,
+        );
+      default:
+        return _buildChatsPanel(
+          context: context,
+          theme: theme,
+          currentUser: currentUser,
+          usersSnap: usersSnap,
+          chatsSnap: chatsSnap,
+          isWide: isWide,
+        );
+    }
+  }
+
+  Widget _buildChatsPanel({
     required BuildContext context,
     required ThemeData theme,
     required UserModel currentUser,
@@ -249,89 +354,27 @@ class _HomeScreenState extends State<HomeScreen> {
     final usersById = {for (final user in otherUsers) user.uid: user};
     final chats = chatsSnap.data ?? const <ChatModel>[];
 
-    final lowerQuery = _searchQuery.toLowerCase();
-    final filteredUsers = lowerQuery.isEmpty
-        ? otherUsers
-        : otherUsers
-            .where((u) => u.name.toLowerCase().contains(lowerQuery))
-            .toList();
-
-    final filteredChats = lowerQuery.isEmpty
+    final cleanedQuery =
+        Validators.normalizeUsername(_searchQuery).toLowerCase();
+    final filteredChats = cleanedQuery.isEmpty
         ? chats
         : chats.where((chat) {
             final peerId = chat.otherParticipantId(currentUser.uid);
             final peer = usersById[peerId];
             if (peer == null) return false;
-            return peer.name.toLowerCase().contains(lowerQuery);
+            return peer.name.toLowerCase().contains(cleanedQuery) ||
+                peer.usernameLowercase.contains(cleanedQuery);
           }).toList();
 
     return Column(
       children: [
-        // Current User Summary Card
         Padding(
-          padding: const EdgeInsets.fromLTRB(16, 12, 16, 8),
-          child: InkWell(
-            onTap: () => Navigator.of(context).pushNamed('/profile'),
-            borderRadius: BorderRadius.circular(16),
-            child: Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 10),
-              decoration: BoxDecoration(
-                color: theme.colorScheme.primaryContainer.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(
-                  color: theme.colorScheme.primary.withValues(alpha: 0.16),
-                ),
-              ),
-              child: Row(
-                children: [
-                  UserAvatar(
-                    name: currentUser.name,
-                    photoUrl: currentUser.photoURL,
-                    colorSeed: currentUser.uid,
-                    radius: 20,
-                  ),
-                  const SizedBox(width: 12),
-                  Expanded(
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          currentUser.name,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.titleMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                          ),
-                        ),
-                        Text(
-                          currentUser.email,
-                          maxLines: 1,
-                          overflow: TextOverflow.ellipsis,
-                          style: theme.textTheme.bodySmall?.copyWith(
-                            color: theme.colorScheme.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
-                  Icon(
-                    Icons.manage_accounts_outlined,
-                    size: 20,
-                    color: theme.colorScheme.primary,
-                  ),
-                ],
-              ),
-            ),
-          ),
-        ),
-        // Search Bar
-        Padding(
-          padding: const EdgeInsets.fromLTRB(16, 4, 16, 10),
+          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
           child: TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _searchQuery = value.trim()),
             decoration: InputDecoration(
-              hintText: 'Search users by name...',
+              hintText: 'Search chats or @username...',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -346,38 +389,14 @@ class _HomeScreenState extends State<HomeScreen> {
             ),
           ),
         ),
-        // Chats / Registered Users Switcher
-        Padding(
-          padding: const EdgeInsets.symmetric(horizontal: 16),
-          child: SegmentedButton<int>(
-            segments: [
-              ButtonSegment<int>(
-                value: 0,
-                icon: const Icon(Icons.forum_outlined, size: 18),
-                label: Text('Chats (${filteredChats.length})'),
-              ),
-              ButtonSegment<int>(
-                value: 1,
-                icon: const Icon(Icons.people_outline_rounded, size: 18),
-                label: Text('Users (${filteredUsers.length})'),
-              ),
-            ],
-            selected: {_selectedTabIndex},
-            onSelectionChanged: (selection) {
-              setState(() => _selectedTabIndex = selection.first);
-            },
-          ),
-        ),
-        const SizedBox(height: 8),
         Expanded(
-          child: _buildListBody(
+          child: _buildChatsList(
             theme: theme,
             currentUser: currentUser,
             usersSnap: usersSnap,
             chatsSnap: chatsSnap,
             usersById: usersById,
             filteredChats: filteredChats,
-            filteredUsers: filteredUsers,
             isWide: isWide,
           ),
         ),
@@ -385,14 +404,13 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  Widget _buildListBody({
+  Widget _buildChatsList({
     required ThemeData theme,
     required UserModel currentUser,
     required AsyncSnapshot<List<UserModel>> usersSnap,
     required AsyncSnapshot<List<ChatModel>> chatsSnap,
     required Map<String, UserModel> usersById,
     required List<ChatModel> filteredChats,
-    required List<UserModel> filteredUsers,
     required bool isWide,
   }) {
     if (usersSnap.hasError || chatsSnap.hasError) {
@@ -400,26 +418,9 @@ class _HomeScreenState extends State<HomeScreen> {
       return Center(
         child: Padding(
           padding: const EdgeInsets.all(24),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(
-                Icons.cloud_off_rounded,
-                size: 42,
-                color: theme.colorScheme.error,
-              ),
-              const SizedBox(height: 10),
-              Text(
-                'Could not load conversations',
-                style: theme.textTheme.titleMedium,
-              ),
-              const SizedBox(height: 6),
-              Text(
-                '$error',
-                textAlign: TextAlign.center,
-                style: theme.textTheme.bodySmall,
-              ),
-            ],
+          child: Text(
+            'Could not load conversations: $error',
+            textAlign: TextAlign.center,
           ),
         ),
       );
@@ -434,165 +435,84 @@ class _HomeScreenState extends State<HomeScreen> {
       return const Center(child: CircularProgressIndicator());
     }
 
-    if (_selectedTabIndex == 0) {
-      if (filteredChats.isEmpty) {
-        return _EmptyListState(
-          icon: Icons.chat_bubble_outline_rounded,
-          title: _searchQuery.isNotEmpty
-              ? 'No matching conversations'
-              : 'No recent conversations',
-          subtitle: _searchQuery.isNotEmpty
-              ? 'Try another name or switch to the Users tab.'
-              : 'Pick a user from the Users tab to start chatting.',
-          actionLabel: _searchQuery.isEmpty ? 'Browse Users' : null,
-          onAction: _searchQuery.isEmpty
-              ? () => setState(() => _selectedTabIndex = 1)
-              : null,
-        );
-      }
-
-      return ListView.separated(
-        padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
-        itemCount: filteredChats.length,
-        separatorBuilder: (_, _) => const SizedBox(height: 4),
-        itemBuilder: (context, index) {
-          final chat = filteredChats[index];
-          final peerId = chat.otherParticipantId(currentUser.uid);
-          final peer = usersById[peerId] ??
-              UserModel(
-                uid: peerId,
-                name: 'WECHAT User',
-                email: '',
-              );
-          final isSelected = isWide && _selectedPeer?.uid == peer.uid;
-          final previewPrefix =
-              chat.lastSenderId == currentUser.uid ? 'You: ' : '';
-          final preview = chat.lastMessage.isNotEmpty
-              ? '$previewPrefix${chat.lastMessage}'
-              : 'No messages yet';
-
-          return Container(
-            decoration: BoxDecoration(
-              color: isSelected
-                  ? theme.colorScheme.primaryContainer.withValues(alpha: 0.6)
-                  : theme.colorScheme.surface,
-              borderRadius: BorderRadius.circular(14),
-              border: Border.all(
-                color: isSelected
-                    ? theme.colorScheme.primary.withValues(alpha: 0.45)
-                    : theme.colorScheme.outline.withValues(alpha: 0.7),
+    if (filteredChats.isEmpty) {
+      return Center(
+        child: Padding(
+          padding: const EdgeInsets.all(28),
+          child: Column(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              Icon(
+                Icons.chat_bubble_outline_rounded,
+                size: 46,
+                color: theme.colorScheme.primary.withValues(alpha: 0.75),
               ),
-            ),
-            child: UserTile(
-              user: peer,
-              subtitle: preview,
-              trailingTime: DateFormatter.formatChatListTime(
-                chat.lastMessageTime,
+              const SizedBox(height: 12),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'No matching conversations'
+                    : 'No recent conversations',
+                style: theme.textTheme.titleMedium,
               ),
-              highlightSubtitle: chat.lastSenderId != currentUser.uid &&
-                  chat.lastMessage.isNotEmpty,
-              onTap: () => _openConversation(currentUser.uid, peer, isWide),
-            ),
-          );
-        },
-      );
-    }
-
-    if (filteredUsers.isEmpty) {
-      return _EmptyListState(
-        icon: Icons.people_outline_rounded,
-        title: _searchQuery.isNotEmpty
-            ? 'No users match "$_searchQuery"'
-            : 'No other registered users yet',
-        subtitle: _searchQuery.isNotEmpty
-            ? 'Check the spelling and try again.'
-            : 'Register a second account to test real-time messaging!',
+              const SizedBox(height: 6),
+              Text(
+                _searchQuery.isNotEmpty
+                    ? 'Try searching in the Search tab by @username.'
+                    : 'Search for a user by @username to start chatting!',
+                textAlign: TextAlign.center,
+                style: theme.textTheme.bodyMedium,
+              ),
+              const SizedBox(height: 16),
+              FilledButton.tonalIcon(
+                onPressed: () => setState(() => _navIndex = 1),
+                icon: const Icon(Icons.person_search_rounded),
+                label: const Text('Find by @username'),
+              ),
+            ],
+          ),
+        ),
       );
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(12, 4, 12, 80),
-      itemCount: filteredUsers.length,
-      separatorBuilder: (_, _) => const SizedBox(height: 4),
+      padding: const EdgeInsets.fromLTRB(8, 4, 8, 80),
+      itemCount: filteredChats.length,
+      separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
       itemBuilder: (context, index) {
-        final user = filteredUsers[index];
-        final isSelected = isWide && _selectedPeer?.uid == user.uid;
+        final chat = filteredChats[index];
+        final peerId = chat.otherParticipantId(currentUser.uid);
+        final peer = usersById[peerId] ??
+            UserModel(
+              uid: peerId,
+              name: 'WECHAT User',
+              email: '',
+            );
+        final isSelected = isWide && _selectedPeer?.uid == peer.uid;
+        final previewPrefix =
+            chat.lastSenderId == currentUser.uid ? 'You: ' : '';
+        final preview = chat.lastMessage.isNotEmpty
+            ? '$previewPrefix${chat.lastMessage}'
+            : 'No messages yet';
 
         return Container(
           decoration: BoxDecoration(
             color: isSelected
-                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.6)
-                : theme.colorScheme.surface,
+                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.55)
+                : Colors.transparent,
             borderRadius: BorderRadius.circular(14),
-            border: Border.all(
-              color: isSelected
-                  ? theme.colorScheme.primary.withValues(alpha: 0.45)
-                  : theme.colorScheme.outline.withValues(alpha: 0.7),
-            ),
           ),
           child: UserTile(
-            user: user,
-            subtitle: user.email,
-            onTap: () => _openConversation(currentUser.uid, user, isWide),
+            user: peer,
+            subtitle: preview,
+            trailingTime: DateFormatter.formatChatListTime(
+              chat.lastMessageTime,
+            ),
+            highlightSubtitle:
+                chat.lastSenderId != currentUser.uid && chat.lastMessage.isNotEmpty,
+            onTap: () => _openConversation(currentUser.uid, peer, isWide),
           ),
         );
       },
-    );
-  }
-}
-
-class _EmptyListState extends StatelessWidget {
-  final IconData icon;
-  final String title;
-  final String subtitle;
-  final String? actionLabel;
-  final VoidCallback? onAction;
-
-  const _EmptyListState({
-    required this.icon,
-    required this.title,
-    required this.subtitle,
-    this.actionLabel,
-    this.onAction,
-  });
-
-  @override
-  Widget build(BuildContext context) {
-    final theme = Theme.of(context);
-    return Center(
-      child: Padding(
-        padding: const EdgeInsets.all(28),
-        child: Column(
-          mainAxisSize: MainAxisSize.min,
-          children: [
-            Icon(
-              icon,
-              size: 46,
-              color: theme.colorScheme.primary.withValues(alpha: 0.75),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              title,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.titleMedium,
-            ),
-            const SizedBox(height: 6),
-            Text(
-              subtitle,
-              textAlign: TextAlign.center,
-              style: theme.textTheme.bodyMedium,
-            ),
-            if (actionLabel != null && onAction != null) ...[
-              const SizedBox(height: 16),
-              FilledButton.tonalIcon(
-                onPressed: onAction,
-                icon: const Icon(Icons.people_outline_rounded),
-                label: Text(actionLabel!),
-              ),
-            ],
-          ],
-        ),
-      ),
     );
   }
 }
@@ -624,9 +544,19 @@ class _EmptyDetailPane extends StatelessWidget {
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge,
               ),
+              if (currentUser.formattedUsername.isNotEmpty) ...[
+                const SizedBox(height: 4),
+                Text(
+                  currentUser.formattedUsername,
+                  style: theme.textTheme.bodyMedium?.copyWith(
+                    color: theme.colorScheme.primary,
+                    fontWeight: FontWeight.w600,
+                  ),
+                ),
+              ],
               const SizedBox(height: 8),
               Text(
-                'Select a conversation or registered user on the left to start messaging in real time.',
+                'Select a conversation on the left or search by @username to start chatting in real time.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
@@ -634,7 +564,7 @@ class _EmptyDetailPane extends StatelessWidget {
               FilledButton.icon(
                 onPressed: onSearchTap,
                 icon: const Icon(Icons.person_search_rounded),
-                label: const Text('Find a User'),
+                label: const Text('Find by @username'),
               ),
             ],
           ),

@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:wechat/main.dart';
+import 'package:wechat/models/app_version_info.dart';
 import 'package:wechat/models/chat_model.dart';
 import 'package:wechat/models/message_model.dart';
 import 'package:wechat/models/user_model.dart';
@@ -11,6 +12,24 @@ import 'package:wechat/utils/validators.dart';
 import 'package:wechat/widgets/message_bubble.dart';
 
 void main() {
+  group('AppVersionInfo', () {
+    test('compares semantic versions and build numbers accurately', () {
+      const info = AppVersionInfo(
+        latestVersion: '1.1.0',
+        latestBuildNumber: 2,
+        minRequiredVersion: '1.0.0',
+        isMandatory: false,
+        releaseNotes: ['New features'],
+        apkDownloadUrl: 'https://example.com/app.apk',
+      );
+      expect(info.isNewerThan('1.0.0', 1), isTrue);
+      expect(info.isNewerThan('1.1.0', 1), isTrue);
+      expect(info.isNewerThan('1.1.0', 2), isFalse);
+      expect(info.isBelowMinimum('1.0.0'), isFalse);
+      expect(info.isBelowMinimum('0.9.0'), isTrue);
+    });
+  });
+
   group('ChatModel', () {
     test('buildChatId is deterministic regardless of UID order', () {
       expect(
@@ -60,6 +79,15 @@ void main() {
   });
 
   group('Validators', () {
+    test('validates username with and without @ prefix', () {
+      expect(Validators.normalizeUsername(' @adi_123 '), equals('adi_123'));
+      expect(Validators.validateUsername(''), isNotNull);
+      expect(Validators.validateUsername('abc'), isNotNull);
+      expect(Validators.validateUsername('bad-name'), isNotNull);
+      expect(Validators.validateUsername('adi_123'), isNull);
+      expect(Validators.validateUsername('@developer_99'), isNull);
+    });
+
     test('validates name, email, password, confirmPassword, and photoURL', () {
       expect(Validators.validateName(''), isNotNull);
       expect(Validators.validateName('A'), isNotNull);

@@ -305,7 +305,9 @@ class _ChatScreenState extends State<ChatScreen> {
 
     if (widget.embedded) {
       return Material(
-        color: theme.scaffoldBackgroundColor,
+        color: theme.brightness == Brightness.dark
+            ? AppColors.chatCanvasDark
+            : AppColors.chatCanvasLight,
         child: chatBody,
       );
     }
@@ -315,7 +317,14 @@ class _ChatScreenState extends State<ChatScreen> {
         titleSpacing: 0,
         title: _PeerHeader(peerUser: widget.peerUser),
       ),
-      body: SafeArea(child: chatBody),
+      body: SafeArea(
+        child: Container(
+          color: theme.brightness == Brightness.dark
+              ? AppColors.chatCanvasDark
+              : AppColors.chatCanvasLight,
+          child: chatBody,
+        ),
+      ),
     );
   }
 }
@@ -335,6 +344,7 @@ class _PeerHeader extends StatelessWidget {
           photoUrl: peerUser.photoURL,
           colorSeed: peerUser.uid,
           radius: 19,
+          isOnline: peerUser.isOnline,
         ),
         const SizedBox(width: 12),
         Expanded(
@@ -351,11 +361,17 @@ class _PeerHeader extends StatelessWidget {
                 ),
               ),
               Text(
-                peerUser.email,
+                peerUser.formattedUsername.isNotEmpty
+                    ? (peerUser.isOnline
+                        ? '${peerUser.formattedUsername} • online'
+                        : peerUser.formattedUsername)
+                    : (peerUser.isOnline ? 'online' : peerUser.email),
                 maxLines: 1,
                 overflow: TextOverflow.ellipsis,
                 style: theme.textTheme.bodySmall?.copyWith(
-                  color: theme.colorScheme.onSurfaceVariant,
+                  color: peerUser.isOnline
+                      ? AppColors.accentGreen
+                      : theme.colorScheme.onSurfaceVariant,
                 ),
               ),
             ],

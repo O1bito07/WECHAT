@@ -30,9 +30,9 @@ class WelcomeScreen extends StatelessWidget {
                             decoration: BoxDecoration(
                               gradient: const LinearGradient(
                                 colors: [
-                                  AppColors.primaryLightBlue,
-                                  AppColors.primaryBlue,
-                                  AppColors.primaryDarkBlue,
+                                  AppColors.accentGreen,
+                                  AppColors.primaryGreen,
+                                  AppColors.primaryDarkGreen,
                                 ],
                                 begin: Alignment.topLeft,
                                 end: Alignment.bottomRight,

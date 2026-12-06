@@ -1,12 +1,15 @@
+import 'dart:async';
 import 'package:material_ui/material_ui.dart';
 import '../services/auth_service.dart';
+import '../services/firestore_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/validators.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/custom_textfield.dart';
 import '../widgets/wechat_logo.dart';
 
-/// Registration screen for creating a new Firebase Auth + Firestore user profile.
+/// Registration screen for creating a Firebase Auth + Firestore user profile
+/// with a unique `@username`.
 class RegisterScreen extends StatefulWidget {
   static const String routeName = '/register';
 
@@ -21,11 +24,18 @@ class RegisterScreen extends StatefulWidget {
 class _RegisterScreenState extends State<RegisterScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
+  final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
   final _confirmPasswordController = TextEditingController();
 
   late final AuthService _authService;
+  final _firestoreService = FirestoreService();
+
+  Timer? _usernameDebounce;
+  bool _isCheckingUsername = false;
+  bool? _isUsernameAvailable;
+  String? _usernameStatus;
   bool _isLoading = false;
 
   @override
@@ -36,11 +46,54 @@ class _RegisterScreenState extends State<RegisterScreen> {
 
   @override
   void dispose() {
+    _usernameDebounce?.cancel();
     _nameController.dispose();
+    _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
     _confirmPasswordController.dispose();
     super.dispose();
+  }
+
+  void _onUsernameChanged(String value) {
+    _usernameDebounce?.cancel();
+    final cleaned = Validators.normalizeUsername(value);
+    if (Validators.validateUsername(cleaned) != null) {
+      setState(() {
+        _isCheckingUsername = false;
+        _isUsernameAvailable = null;
+        _usernameStatus = null;
+      });
+      return;
+    }
+
+    setState(() {
+      _isCheckingUsername = true;
+      _isUsernameAvailable = null;
+      _usernameStatus = 'Checking @$cleaned...';
+    });
+
+    _usernameDebounce = Timer(const Duration(milliseconds: 450), () async {
+      try {
+        final available =
+            await _firestoreService.isUsernameAvailable(cleaned);
+        if (!mounted) return;
+        setState(() {
+          _isCheckingUsername = false;
+          _isUsernameAvailable = available;
+          _usernameStatus = available
+              ? '@$cleaned is available'
+              : '@$cleaned is already taken';
+        });
+      } catch (_) {
+        if (!mounted) return;
+        setState(() {
+          _isCheckingUsername = false;
+          _isUsernameAvailable = null;
+          _usernameStatus = null;
+        });
+      }
+    });
   }
 
   Future<void> _handleRegister() async {
@@ -52,6 +105,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
     try {
       await _authService.registerWithEmail(
         name: _nameController.text,
+        username: _usernameController.text,
         email: _emailController.text,
         password: _passwordController.text,
       );
@@ -114,7 +168,7 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Create your account to start messaging in real time.',
+                          'Create your account with a unique @username.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium,
                         ),
@@ -122,12 +176,63 @@ class _RegisterScreenState extends State<RegisterScreen> {
                         CustomTextField(
                           controller: _nameController,
                           label: 'Full Name',
-                          hint: 'Alex Johnson',
+                          hint: 'Aditya Sharma',
                           prefixIcon: Icons.person_outline_rounded,
                           keyboardType: TextInputType.name,
                           validator: Validators.validateName,
                           enabled: !_isLoading,
                         ),
+                        const SizedBox(height: 16),
+                        TextFormField(
+                          controller: _usernameController,
+                          enabled: !_isLoading,
+                          textInputAction: TextInputAction.next,
+                          onChanged: _onUsernameChanged,
+                          validator: Validators.validateUsername,
+                          decoration: InputDecoration(
+                            labelText: 'Unique Username',
+                            hintText: 'adi_123',
+                            prefixText: '@',
+                            prefixIcon:
+                                const Icon(Icons.alternate_email_rounded),
+                            suffixIcon: _isCheckingUsername
+                                ? const Padding(
+                                    padding: EdgeInsets.all(12),
+                                    child: SizedBox(
+                                      width: 18,
+                                      height: 18,
+                                      child: CircularProgressIndicator(
+                                        strokeWidth: 2,
+                                      ),
+                                    ),
+                                  )
+                                : _isUsernameAvailable == true
+                                    ? const Icon(
+                                        Icons.check_circle_rounded,
+                                        color: AppColors.successGreen,
+                                      )
+                                    : _isUsernameAvailable == false
+                                        ? const Icon(
+                                            Icons.cancel_rounded,
+                                            color: AppColors.errorRed,
+                                          )
+                                        : null,
+                          ),
+                        ),
+                        if (_usernameStatus != null) ...[
+                          const SizedBox(height: 6),
+                          Text(
+                            _usernameStatus!,
+                            style: theme.textTheme.bodySmall?.copyWith(
+                              color: _isUsernameAvailable == true
+                                  ? AppColors.successGreen
+                                  : _isUsernameAvailable == false
+                                      ? AppColors.errorRed
+                                      : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: FontWeight.w600,
+                            ),
+                          ),
+                        ],
                         const SizedBox(height: 16),
                         CustomTextField(
                           controller: _emailController,

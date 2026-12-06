@@ -19,8 +19,8 @@ class WechatLogo extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final theme = Theme.of(context);
-    final badgeColor = lightOnDark ? AppColors.pureWhite : AppColors.primaryBlue;
-    final iconColor = lightOnDark ? AppColors.primaryBlue : AppColors.pureWhite;
+    final badgeColor = lightOnDark ? AppColors.pureWhite : AppColors.primaryGreen;
+    final iconColor = lightOnDark ? AppColors.primaryGreen : AppColors.pureWhite;
     final titleColor =
         lightOnDark ? AppColors.pureWhite : theme.colorScheme.onSurface;
 
@@ -34,7 +34,7 @@ class WechatLogo extends StatelessWidget {
             gradient: lightOnDark
                 ? null
                 : const LinearGradient(
-                    colors: [AppColors.primaryLightBlue, AppColors.primaryBlue],
+                    colors: [AppColors.accentGreen, AppColors.primaryGreen],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -42,7 +42,7 @@ class WechatLogo extends StatelessWidget {
             borderRadius: BorderRadius.circular(size * 0.28),
             boxShadow: [
               BoxShadow(
-                color: AppColors.primaryBlue.withValues(alpha: 0.24),
+                color: AppColors.primaryGreen.withValues(alpha: 0.24),
                 blurRadius: size * 0.3,
                 offset: Offset(0, size * 0.1),
               ),

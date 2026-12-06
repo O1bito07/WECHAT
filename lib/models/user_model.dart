@@ -4,17 +4,27 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 class UserModel {
   final String uid;
   final String name;
+  final String username;
+  final String usernameLowercase;
   final String email;
   final String photoURL;
+  final bool isOnline;
+  final DateTime? lastSeen;
   final DateTime? createdAt;
 
   const UserModel({
     required this.uid,
     required this.name,
+    this.username = '',
+    this.usernameLowercase = '',
     required this.email,
     this.photoURL = '',
+    this.isOnline = false,
+    this.lastSeen,
     this.createdAt,
   });
+
+  String get formattedUsername => username.isEmpty ? '' : '@$username';
 
   String get initials {
     final trimmed = name.trim();
@@ -27,20 +37,26 @@ class UserModel {
   }
 
   factory UserModel.fromMap(Map<String, dynamic> map, {String? documentId}) {
-    final rawCreatedAt = map['createdAt'];
-    DateTime? parsedCreatedAt;
-    if (rawCreatedAt is Timestamp) {
-      parsedCreatedAt = rawCreatedAt.toDate();
-    } else if (rawCreatedAt is DateTime) {
-      parsedCreatedAt = rawCreatedAt;
+    DateTime? parseTime(dynamic raw) {
+      if (raw is Timestamp) return raw.toDate();
+      if (raw is DateTime) return raw;
+      return null;
     }
+
+    final rawUsername = (map['username'] as String?) ?? '';
+    final rawLower = (map['usernameLowercase'] as String?) ?? '';
 
     return UserModel(
       uid: (map['uid'] as String?) ?? documentId ?? '',
       name: (map['name'] as String?) ?? '',
+      username: rawUsername,
+      usernameLowercase:
+          rawLower.isNotEmpty ? rawLower : rawUsername.toLowerCase(),
       email: (map['email'] as String?) ?? '',
       photoURL: (map['photoURL'] as String?) ?? '',
-      createdAt: parsedCreatedAt,
+      isOnline: (map['isOnline'] as bool?) ?? false,
+      lastSeen: parseTime(map['lastSeen']),
+      createdAt: parseTime(map['createdAt']),
     );
   }
 
@@ -53,8 +69,12 @@ class UserModel {
     return {
       'uid': uid,
       'name': name,
+      'username': username,
+      'usernameLowercase':
+          usernameLowercase.isNotEmpty ? usernameLowercase : username.toLowerCase(),
       'email': email,
       'photoURL': photoURL,
+      'isOnline': isOnline,
       'createdAt': createdAt != null
           ? Timestamp.fromDate(createdAt!)
           : (useServerTimestampIfNull ? FieldValue.serverTimestamp() : null),
@@ -64,15 +84,23 @@ class UserModel {
   UserModel copyWith({
     String? uid,
     String? name,
+    String? username,
+    String? usernameLowercase,
     String? email,
     String? photoURL,
+    bool? isOnline,
+    DateTime? lastSeen,
     DateTime? createdAt,
   }) {
     return UserModel(
       uid: uid ?? this.uid,
       name: name ?? this.name,
+      username: username ?? this.username,
+      usernameLowercase: usernameLowercase ?? this.usernameLowercase,
       email: email ?? this.email,
       photoURL: photoURL ?? this.photoURL,
+      isOnline: isOnline ?? this.isOnline,
+      lastSeen: lastSeen ?? this.lastSeen,
       createdAt: createdAt ?? this.createdAt,
     );
   }

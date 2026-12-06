@@ -1,10 +1,35 @@
-/// Input validation helpers for authentication and profile forms.
+/// Input validation helpers for authentication, username, and profile forms.
 class Validators {
   Validators._();
 
   static final RegExp _emailRegex = RegExp(
     r'^[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}$',
   );
+
+  static final RegExp _usernameRegex = RegExp(r'^[A-Za-z0-9_]{4,20}$');
+
+  /// Strips an optional leading `@` and trims surrounding whitespace.
+  static String normalizeUsername(String raw) {
+    final trimmed = raw.trim();
+    if (trimmed.startsWith('@')) {
+      return trimmed.substring(1).trim();
+    }
+    return trimmed;
+  }
+
+  static String? validateUsername(String? value) {
+    final cleaned = normalizeUsername(value ?? '');
+    if (cleaned.isEmpty) {
+      return 'Username is required.';
+    }
+    if (cleaned.length < 4 || cleaned.length > 20) {
+      return 'Username must be 4 to 20 characters (excluding @).';
+    }
+    if (!_usernameRegex.hasMatch(cleaned)) {
+      return 'Use only letters, numbers, and underscores.';
+    }
+    return null;
+  }
 
   static String? validateName(String? value) {
     final trimmed = value?.trim() ?? '';
@@ -57,7 +82,9 @@ class Validators {
     final trimmed = value?.trim() ?? '';
     if (trimmed.isEmpty) return null;
     final uri = Uri.tryParse(trimmed);
-    if (uri == null || !uri.hasScheme || (uri.scheme != 'http' && uri.scheme != 'https')) {
+    if (uri == null ||
+        !uri.hasScheme ||
+        (uri.scheme != 'http' && uri.scheme != 'https')) {
       return 'Enter a valid http:// or https:// image URL, or leave blank.';
     }
     return null;

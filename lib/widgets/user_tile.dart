@@ -1,5 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 import '../models/user_model.dart';
+import '../utils/app_colors.dart';
 import 'user_avatar.dart';
 
 /// List tile displaying a user contact or recent conversation preview.
@@ -7,6 +8,7 @@ class UserTile extends StatelessWidget {
   final UserModel user;
   final String subtitle;
   final String? trailingTime;
+  final int unreadCount;
   final bool highlightSubtitle;
   final VoidCallback onTap;
 
@@ -16,6 +18,7 @@ class UserTile extends StatelessWidget {
     required this.subtitle,
     required this.onTap,
     this.trailingTime,
+    this.unreadCount = 0,
     this.highlightSubtitle = false,
   });
 
@@ -36,6 +39,7 @@ class UserTile extends StatelessWidget {
                 photoUrl: user.photoURL,
                 colorSeed: user.uid,
                 radius: 24,
+                isOnline: user.isOnline,
               ),
               const SizedBox(width: 14),
               Expanded(
@@ -59,35 +63,60 @@ class UserTile extends StatelessWidget {
                           Text(
                             trailingTime!,
                             style: theme.textTheme.bodySmall?.copyWith(
-                              color: theme.colorScheme.onSurfaceVariant,
-                              fontWeight: FontWeight.w500,
+                              color: unreadCount > 0
+                                  ? AppColors.accentGreen
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: unreadCount > 0
+                                  ? FontWeight.w700
+                                  : FontWeight.w500,
                             ),
                           ),
                         ],
                       ],
                     ),
                     const SizedBox(height: 3),
-                    Text(
-                      subtitle,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      style: theme.textTheme.bodyMedium?.copyWith(
-                        color: highlightSubtitle
-                            ? theme.colorScheme.primary
-                            : theme.colorScheme.onSurfaceVariant,
-                        fontWeight: highlightSubtitle
-                            ? FontWeight.w500
-                            : FontWeight.w400,
-                      ),
+                    Row(
+                      children: [
+                        Expanded(
+                          child: Text(
+                            subtitle,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                            style: theme.textTheme.bodyMedium?.copyWith(
+                              color: highlightSubtitle
+                                  ? theme.colorScheme.primary
+                                  : theme.colorScheme.onSurfaceVariant,
+                              fontWeight: highlightSubtitle
+                                  ? FontWeight.w500
+                                  : FontWeight.w400,
+                            ),
+                          ),
+                        ),
+                        if (unreadCount > 0) ...[
+                          const SizedBox(width: 8),
+                          Container(
+                            padding: const EdgeInsets.symmetric(
+                              horizontal: 7,
+                              vertical: 2,
+                            ),
+                            decoration: BoxDecoration(
+                              color: AppColors.accentGreen,
+                              borderRadius: BorderRadius.circular(12),
+                            ),
+                            child: Text(
+                              unreadCount > 99 ? '99+' : '$unreadCount',
+                              style: const TextStyle(
+                                color: AppColors.pureWhite,
+                                fontSize: 11,
+                                fontWeight: FontWeight.w700,
+                              ),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ],
                 ),
-              ),
-              const SizedBox(width: 6),
-              Icon(
-                Icons.chevron_right_rounded,
-                color: theme.colorScheme.onSurfaceVariant.withValues(alpha: 0.6),
-                size: 20,
               ),
             ],
           ),

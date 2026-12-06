@@ -10,10 +10,12 @@ class SettingsScreen extends StatelessWidget {
   static const String routeName = '/settings';
 
   final ThemeController themeController;
+  final bool embedded;
 
   const SettingsScreen({
     super.key,
     required this.themeController,
+    this.embedded = false,
   });
 
   Future<void> _confirmLogout(BuildContext context) async {
@@ -48,118 +50,122 @@ class SettingsScreen extends StatelessWidget {
     final theme = Theme.of(context);
     final currentUser = FirebaseAuth.instance.currentUser;
 
-    return Scaffold(
-      appBar: AppBar(title: const Text('Settings')),
-      body: SafeArea(
-        child: Center(
-          child: ConstrainedBox(
-            constraints: const BoxConstraints(maxWidth: 560),
-            child: AnimatedBuilder(
-              animation: themeController,
-              builder: (context, _) {
-                return ListView(
-                  padding: const EdgeInsets.all(20),
-                  children: [
-                    Text(
-                      'Appearance',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+    final body = SafeArea(
+      child: Center(
+        child: ConstrainedBox(
+          constraints: const BoxConstraints(maxWidth: 560),
+          child: AnimatedBuilder(
+            animation: themeController,
+            builder: (context, _) {
+              return ListView(
+                padding: const EdgeInsets.all(20),
+                children: [
+                  Text(
+                    'Appearance',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
                     ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: RadioGroup<ThemeMode>(
-                        groupValue: themeController.themeMode,
-                        onChanged: (mode) {
-                          if (mode != null) themeController.setThemeMode(mode);
-                        },
-                        child: const Column(
-                          children: [
-                            RadioListTile<ThemeMode>(
-                              value: ThemeMode.light,
-                              title: Text('Light Theme'),
-                              subtitle: Text('Clean blue & white appearance'),
-                              secondary: Icon(Icons.light_mode_outlined),
-                            ),
-                            Divider(height: 1),
-                            RadioListTile<ThemeMode>(
-                              value: ThemeMode.dark,
-                              title: Text('Dark Theme'),
-                              subtitle: Text('Low-glare midnight blue palette'),
-                              secondary: Icon(Icons.dark_mode_outlined),
-                            ),
-                            Divider(height: 1),
-                            RadioListTile<ThemeMode>(
-                              value: ThemeMode.system,
-                              title: Text('System Default'),
-                              subtitle: Text('Match device theme automatically'),
-                              secondary: Icon(Icons.brightness_auto_outlined),
-                            ),
-                          ],
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'Account',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
-                    ),
-                    const SizedBox(height: 8),
-                    Card(
-                      child: Column(
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: RadioGroup<ThemeMode>(
+                      groupValue: themeController.themeMode,
+                      onChanged: (mode) {
+                        if (mode != null) themeController.setThemeMode(mode);
+                      },
+                      child: const Column(
                         children: [
-                          ListTile(
-                            leading: const Icon(Icons.person_outline_rounded),
-                            title: const Text('My Profile'),
-                            subtitle: Text(currentUser?.email ?? 'Signed in'),
-                            trailing: const Icon(Icons.chevron_right),
-                            onTap: () => Navigator.of(context)
-                                .pushNamed('/profile'),
+                          RadioListTile<ThemeMode>(
+                            value: ThemeMode.light,
+                            title: Text('Light Theme'),
+                            subtitle: Text('Clean green & white appearance'),
+                            secondary: Icon(Icons.light_mode_outlined),
                           ),
-                          const Divider(height: 1),
-                          const ListTile(
-                            leading: Icon(Icons.security_rounded),
-                            title: Text('Database Security'),
-                            subtitle: Text(
-                              'Protected by Firebase Auth & Firestore Rules',
-                            ),
+                          Divider(height: 1),
+                          RadioListTile<ThemeMode>(
+                            value: ThemeMode.dark,
+                            title: Text('Dark Theme'),
+                            subtitle: Text('Low-glare dark chat palette'),
+                            secondary: Icon(Icons.dark_mode_outlined),
+                          ),
+                          Divider(height: 1),
+                          RadioListTile<ThemeMode>(
+                            value: ThemeMode.system,
+                            title: Text('System Default'),
+                            subtitle: Text('Match device theme automatically'),
+                            secondary: Icon(Icons.brightness_auto_outlined),
                           ),
                         ],
                       ),
                     ),
-                    const SizedBox(height: 20),
-                    Text(
-                      'About',
-                      style: theme.textTheme.titleMedium?.copyWith(
-                        color: theme.colorScheme.primary,
-                      ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'Account',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
                     ),
-                    const SizedBox(height: 8),
-                    const Card(
-                      child: ListTile(
-                        leading: Icon(Icons.chat_bubble_outline_rounded),
-                        title: Text('WECHAT'),
-                        subtitle: Text(
-                          'Cross-Platform Real-Time Chat (Android & Web) • v1.0.0',
+                  ),
+                  const SizedBox(height: 8),
+                  Card(
+                    child: Column(
+                      children: [
+                        ListTile(
+                          leading: const Icon(Icons.person_outline_rounded),
+                          title: const Text('My Profile'),
+                          subtitle: Text(currentUser?.email ?? 'Signed in'),
+                          trailing: const Icon(Icons.chevron_right),
+                          onTap: () => Navigator.of(context)
+                              .pushNamed('/profile'),
                         ),
+                        const Divider(height: 1),
+                        const ListTile(
+                          leading: Icon(Icons.security_rounded),
+                          title: Text('Database Security'),
+                          subtitle: Text(
+                            'Protected by Firebase Auth & Firestore Rules',
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  const SizedBox(height: 20),
+                  Text(
+                    'About',
+                    style: theme.textTheme.titleMedium?.copyWith(
+                      color: theme.colorScheme.primary,
+                    ),
+                  ),
+                  const SizedBox(height: 8),
+                  const Card(
+                    child: ListTile(
+                      leading: Icon(Icons.chat_bubble_outline_rounded),
+                      title: Text('WECHAT'),
+                      subtitle: Text(
+                        'Cross-Platform Real-Time Chat (Android & Web) • v1.0.0',
                       ),
                     ),
-                    const SizedBox(height: 24),
-                    CustomButton(
-                      label: 'Logout',
-                      icon: Icons.logout_rounded,
-                      outlined: true,
-                      onPressed: () => _confirmLogout(context),
-                    ),
-                  ],
-                );
-              },
-            ),
+                  ),
+                  const SizedBox(height: 24),
+                  CustomButton(
+                    label: 'Logout',
+                    icon: Icons.logout_rounded,
+                    outlined: true,
+                    onPressed: () => _confirmLogout(context),
+                  ),
+                ],
+              );
+            },
           ),
         ),
       ),
+    );
+
+    if (embedded) return body;
+
+    return Scaffold(
+      appBar: AppBar(title: const Text('Settings')),
+      body: body,
     );
   }
 }

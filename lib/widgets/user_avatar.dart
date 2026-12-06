@@ -1,12 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 import '../utils/app_colors.dart';
 
-/// Displays a user's profile image when available, with an initials fallback.
+/// Displays a user's profile image when available, with an initials fallback
+/// and an optional online status indicator dot.
 class UserAvatar extends StatelessWidget {
   final String name;
   final String photoUrl;
   final String colorSeed;
   final double radius;
+  final bool isOnline;
 
   const UserAvatar({
     super.key,
@@ -14,6 +16,7 @@ class UserAvatar extends StatelessWidget {
     this.photoUrl = '',
     this.colorSeed = '',
     this.radius = 22,
+    this.isOnline = false,
   });
 
   String get _initials {
@@ -32,26 +35,50 @@ class UserAvatar extends StatelessWidget {
     final trimmedUrl = photoUrl.trim();
     final diameter = radius * 2;
 
-    if (trimmedUrl.isNotEmpty) {
-      return ClipOval(
-        child: Image.network(
-          trimmedUrl,
-          width: diameter,
-          height: diameter,
-          fit: BoxFit.cover,
-          errorBuilder: (_, _, _) => _InitialsAvatar(
+    final avatar = trimmedUrl.isNotEmpty
+        ? ClipOval(
+            child: Image.network(
+              trimmedUrl,
+              width: diameter,
+              height: diameter,
+              fit: BoxFit.cover,
+              errorBuilder: (_, _, _) => _InitialsAvatar(
+                initials: _initials,
+                bgColor: bgColor,
+                radius: radius,
+              ),
+            ),
+          )
+        : _InitialsAvatar(
             initials: _initials,
             bgColor: bgColor,
             radius: radius,
+          );
+
+    if (!isOnline) return avatar;
+
+    final dotSize = (radius * 0.56).clamp(10.0, 16.0);
+    return Stack(
+      clipBehavior: Clip.none,
+      children: [
+        avatar,
+        Positioned(
+          right: 0,
+          bottom: 0,
+          child: Container(
+            width: dotSize,
+            height: dotSize,
+            decoration: BoxDecoration(
+              color: AppColors.onlineGreen,
+              shape: BoxShape.circle,
+              border: Border.all(
+                color: Theme.of(context).colorScheme.surface,
+                width: 2,
+              ),
+            ),
           ),
         ),
-      );
-    }
-
-    return _InitialsAvatar(
-      initials: _initials,
-      bgColor: bgColor,
-      radius: radius,
+      ],
     );
   }
 }
