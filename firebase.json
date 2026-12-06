@@ -1,0 +1,40 @@
+{
+  "firestore": {
+    "rules": "firestore.rules",
+    "indexes": "firestore.indexes.json"
+  },
+  "hosting": {
+    "public": "build/web",
+    "ignore": [
+      "firebase.json",
+      "**/.*",
+      "**/node_modules/**"
+    ],
+    "rewrites": [
+      {
+        "source": "**",
+        "destination": "/index.html"
+      }
+    ]
+  },
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "wechat-a9ecf",
+          "appId": "1:553097705426:android:749ed0675efa7421b63a0b",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "wechat-a9ecf",
+          "configurations": {
+            "android": "1:553097705426:android:749ed0675efa7421b63a0b",
+            "web": "1:553097705426:web:2acbe66b01b5e604b63a0b"
+          }
+        }
+      }
+    }
+  }
+}

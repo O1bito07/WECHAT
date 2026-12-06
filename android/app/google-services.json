@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "553097705426",
+    "project_id": "wechat-a9ecf",
+    "storage_bucket": "wechat-a9ecf.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:553097705426:android:749ed0675efa7421b63a0b",
+        "android_client_info": {
+          "package_name": "com.example.wechat"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyAFSoA5dmVRN2e24DahqW8z33GK_tWoTnU"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}
