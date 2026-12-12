@@ -3,7 +3,7 @@ import 'package:url_launcher/url_launcher.dart';
 import '../utils/app_colors.dart';
 import '../services/update_service.dart';
 
-/// Displays a WECHAT-branded update dialog for Android APK updates or Web refresh.
+/// Displays a Convo-branded update dialog for Android APK updates or Web refresh.
 Future<void> showUpdateDialogIfNeeded({
   required BuildContext context,
   required UpdateCheckResult result,
@@ -34,7 +34,7 @@ Future<void> showUpdateDialogIfNeeded({
             const SizedBox(width: 12),
             const Expanded(
               child: Text(
-                'WECHAT UPDATE AVAILABLE',
+                'Convo UPDATE AVAILABLE',
                 style: TextStyle(fontSize: 17, fontWeight: FontWeight.w800),
               ),
             ),
@@ -44,7 +44,7 @@ Future<void> showUpdateDialogIfNeeded({
           mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.start,
           children: [
-            const Text('A new version of WECHAT is ready!'),
+            const Text('A new version of Convo is ready!'),
             if (info != null) ...[
               const SizedBox(height: 10),
               Text(
@@ -78,7 +78,7 @@ Future<void> showUpdateDialogIfNeeded({
             if (result.isMandatory) ...[
               const SizedBox(height: 12),
               const Text(
-                'This update is required to continue using WECHAT securely.',
+                'This update is required to continue using Convo securely.',
                 style: TextStyle(
                   color: AppColors.errorRed,
                   fontWeight: FontWeight.w600,
@@ -107,7 +107,7 @@ Future<void> showUpdateDialogIfNeeded({
                   ScaffoldMessenger.of(context).showSnackBar(
                     const SnackBar(
                       content: Text(
-                        'Downloading WECHAT APK. Open the downloaded file to update — your chats and login are preserved.',
+                        'Downloading Convo APK. Open the downloaded file to update — your chats and login are preserved.',
                       ),
                     ),
                   );

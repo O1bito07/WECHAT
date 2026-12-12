@@ -141,13 +141,13 @@ void main() {
     ) async {
       final themeController = ThemeController();
       await tester.pumpWidget(
-        WeChatApp(
+        ConvoApp(
           themeController: themeController,
           homeOverride: const WelcomeScreen(),
         ),
       );
 
-      expect(find.text('WECHAT'), findsOneWidget);
+      expect(find.textContaining('Convo'), findsWidgets);
       expect(find.text('Login'), findsOneWidget);
       expect(find.text('Register'), findsOneWidget);
 

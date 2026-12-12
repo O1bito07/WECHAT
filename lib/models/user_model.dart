@@ -1,6 +1,6 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
-/// Represents a registered WECHAT user stored in Cloud Firestore (`users/{uid}`).
+/// Represents a registered Convo user stored in Cloud Firestore (`users/{uid}`).
 class UserModel {
   final String uid;
   final String name;

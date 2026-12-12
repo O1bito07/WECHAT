@@ -100,7 +100,7 @@ class _ProfileScreenState extends State<ProfileScreen> {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out of WECHAT?'),
+        title: const Text('Log out of Convo?'),
         content: const Text('You will need to sign in again to access chats.'),
         actions: [
           TextButton(

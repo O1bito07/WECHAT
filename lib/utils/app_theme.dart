@@ -1,7 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
-/// Light and Dark Material 3 themes for WECHAT.
+/// Light and Dark Material 3 themes for Convo.
 class AppTheme {
   AppTheme._();
 

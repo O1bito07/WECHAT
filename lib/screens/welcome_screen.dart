@@ -3,7 +3,7 @@ import '../utils/app_colors.dart';
 import '../widgets/custom_button.dart';
 import '../widgets/wechat_logo.dart';
 
-/// Onboarding landing screen with WECHAT branding and Login / Register actions.
+/// Onboarding landing screen with Convo branding and Login / Register actions.
 class WelcomeScreen extends StatelessWidget {
   static const String routeName = '/welcome';
 
@@ -42,7 +42,7 @@ class WelcomeScreen extends StatelessWidget {
                             child: const Column(
                               mainAxisSize: MainAxisSize.min,
                               children: [
-                                WechatLogo(
+                                ConvoLogo(
                                   size: 84,
                                   showTitle: true,
                                   showSubtitle: true,
@@ -96,7 +96,7 @@ class _ActionPanel extends StatelessWidget {
       children: [
         if (showLogo) ...[
           const Center(
-            child: WechatLogo(
+            child: ConvoLogo(
               size: 76,
               showTitle: true,
               showSubtitle: true,
@@ -105,7 +105,7 @@ class _ActionPanel extends StatelessWidget {
           const SizedBox(height: 28),
         ] else ...[
           Text(
-            'Welcome to WECHAT',
+            'Welcome to Convo',
             style: theme.textTheme.headlineMedium,
           ),
           const SizedBox(height: 8),

@@ -1,11 +1,11 @@
 {
-    "name": "WECHAT",
-    "short_name": "WECHAT",
+    "name": "Convo",
+    "short_name": "Convo",
     "start_url": ".",
     "display": "standalone",
-    "background_color": "#1A73E8",
-    "theme_color": "#1A73E8",
-    "description": "WECHAT - Cross-Platform Real-Time Chat Application",
+    "background_color": "#008069",
+    "theme_color": "#008069",
+    "description": "Convo - Cross-Platform Real-Time Chat Application",
     "orientation": "portrait-primary",
     "prefer_related_applications": false,
     "icons": [

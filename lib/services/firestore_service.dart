@@ -150,7 +150,7 @@ class FirestoreService {
 
     final fallbackName = (firebaseUser.displayName ?? '').trim().isNotEmpty
         ? firebaseUser.displayName!.trim()
-        : (firebaseUser.email ?? 'WeChat User').split('@').first;
+        : (firebaseUser.email ?? 'Convo User').split('@').first;
 
     await docRef.set({
       'uid': firebaseUser.uid,

@@ -1,6 +1,7 @@
 import 'dart:typed_data';
 import 'package:firebase_storage/firebase_storage.dart';
 import 'package:image_picker/image_picker.dart';
+import '../firebase_options.dart';
 
 /// User-facing exception thrown by [StorageService].
 class StorageFailure implements Exception {
@@ -12,7 +13,7 @@ class StorageFailure implements Exception {
   String toString() => message;
 }
 
-/// Handles profile photo validation and upload to Firebase Storage.
+/// Handles profile photo validation, upload to Firebase Storage, and verification.
 class StorageService {
   static const int maxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
   static const Set<String> _allowedExtensions = {'jpg', 'jpeg', 'png', 'webp'};
@@ -22,13 +23,20 @@ class StorageService {
   StorageService({FirebaseStorage? storage})
       : _storage = storage ?? FirebaseStorage.instance;
 
-  /// Validates and uploads [file] to `profile_photos/{uid}/avatar.{ext}` and
-  /// returns the public download URL.
+  /// Validates, uploads [file] to `profile_pictures/{uid}/profile_{timestamp}.{ext}`,
+  /// verifies the uploaded object exists, and returns its download URL.
   Future<String> uploadProfilePhoto({
     required String uid,
     required XFile file,
     void Function(double progress)? onProgress,
   }) async {
+    final bucket = DefaultFirebaseOptions.currentPlatform.storageBucket;
+    if (bucket == null || bucket.trim().isEmpty) {
+      throw const StorageFailure(
+        'Firebase Storage bucket is not configured. Enable Storage in Firebase Console (Blaze plan) and re-run flutterfire configure.',
+      );
+    }
+
     final ext = _extractExtension(file);
     if (!_allowedExtensions.contains(ext)) {
       throw const StorageFailure(
@@ -52,7 +60,9 @@ class StorageService {
             ? 'image/webp'
             : 'image/jpeg';
 
-    final ref = _storage.ref().child('profile_photos/$uid/avatar.$ext');
+    final timestamp = DateTime.now().millisecondsSinceEpoch;
+    final ref =
+        _storage.ref().child('profile_pictures/$uid/profile_$timestamp.$ext');
 
     try {
       final uploadTask = ref.putData(
@@ -69,18 +79,25 @@ class StorageService {
       }
 
       final snapshot = await uploadTask;
-      return await snapshot.ref.getDownloadURL();
+      if (snapshot.state != TaskState.success) {
+        throw const StorageFailure('Upload did not complete. Please try again.');
+      }
+
+      // Verify the object exists at the exact reference before requesting URL.
+      await ref.getMetadata();
+      return await ref.getDownloadURL();
     } on FirebaseException catch (e) {
       if (e.code == 'unauthorized' || e.code == 'permission-denied') {
         throw const StorageFailure(
           'Permission denied. Make sure you are signed in and Storage rules are deployed.',
         );
       }
-      if (e.code == 'bucket-not-found' ||
+      if (e.code == 'object-not-found' ||
+          e.code == 'bucket-not-found' ||
           e.code == 'project-not-found' ||
           e.code == 'unknown') {
         throw const StorageFailure(
-          'Firebase Storage is not enabled on this project yet. Enable Storage in Firebase Console (Blaze plan required on new projects).',
+          'Firebase Storage bucket is not provisioned on this project yet. Enable Storage in Firebase Console (Blaze plan required on new projects).',
         );
       }
       throw StorageFailure(

@@ -3,13 +3,14 @@ import '../models/chat_model.dart';
 import '../models/message_model.dart';
 import '../models/user_model.dart';
 import '../services/chat_service.dart';
+import '../services/notification_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/date_formatter.dart';
 import '../widgets/message_bubble.dart';
 import '../widgets/user_avatar.dart';
 
-/// Real-time one-to-one chat screen supporting both mobile full-screen and
-/// wide-screen embedded desktop/tablet modes.
+/// Real-time one-to-one chat screen supporting emoji reactions, message replies,
+/// unread counter reset, and both mobile & embedded desktop layouts.
 class ChatScreen extends StatefulWidget {
   static const String routeName = '/chat';
 
@@ -31,10 +32,23 @@ class ChatScreen extends StatefulWidget {
 }
 
 class _ChatScreenState extends State<ChatScreen> {
+  static const List<String> _reactionEmojis = [
+    '👍',
+    '❤️',
+    '😂',
+    '😮',
+    '😢',
+    '🙏',
+    '🔥',
+  ];
+
   final _messageController = TextEditingController();
   final _focusNode = FocusNode();
+  final _scrollController = ScrollController();
   late final ChatService _chatService;
+
   bool _isSending = false;
+  MessageModel? _replyingTo;
 
   String get _chatId =>
       ChatModel.buildChatId(widget.currentUid, widget.peerUser.uid);
@@ -43,6 +57,8 @@ class _ChatScreenState extends State<ChatScreen> {
   void initState() {
     super.initState();
     _chatService = widget.chatService ?? ChatService();
+    NotificationService.instance.activeChatId = _chatId;
+    _chatService.markChatAsRead(chatId: _chatId, uid: widget.currentUid);
   }
 
   @override
@@ -50,13 +66,20 @@ class _ChatScreenState extends State<ChatScreen> {
     super.didUpdateWidget(oldWidget);
     if (oldWidget.peerUser.uid != widget.peerUser.uid) {
       _messageController.clear();
+      _replyingTo = null;
+      NotificationService.instance.activeChatId = _chatId;
+      _chatService.markChatAsRead(chatId: _chatId, uid: widget.currentUid);
     }
   }
 
   @override
   void dispose() {
+    if (NotificationService.instance.activeChatId == _chatId) {
+      NotificationService.instance.activeChatId = null;
+    }
     _messageController.dispose();
     _focusNode.dispose();
+    _scrollController.dispose();
     super.dispose();
   }
 
@@ -64,14 +87,26 @@ class _ChatScreenState extends State<ChatScreen> {
     final text = _messageController.text.trim();
     if (text.isEmpty || _isSending) return;
 
+    final replyTarget = _replyingTo;
+    final replySenderName = replyTarget == null
+        ? null
+        : (replyTarget.senderId == widget.currentUid
+            ? 'You'
+            : widget.peerUser.name);
+
     _messageController.clear();
-    setState(() => _isSending = true);
+    setState(() {
+      _isSending = true;
+      _replyingTo = null;
+    });
 
     try {
       await _chatService.sendMessage(
         senderId: widget.currentUid,
         receiverId: widget.peerUser.uid,
         text: text,
+        replyTo: replyTarget,
+        repliedToSenderName: replySenderName,
       );
     } catch (e) {
       if (mounted) {
@@ -94,6 +129,93 @@ class _ChatScreenState extends State<ChatScreen> {
         _focusNode.requestFocus();
       }
     }
+  }
+
+  Future<void> _showMessageActions(MessageModel message) async {
+    if (message.id.isEmpty) return;
+
+    await showModalBottomSheet<void>(
+      context: context,
+      shape: const RoundedRectangleBorder(
+        borderRadius: BorderRadius.vertical(top: Radius.circular(20)),
+      ),
+      builder: (sheetContext) {
+        final myReaction = message.reactions[widget.currentUid];
+        return SafeArea(
+          child: Padding(
+            padding: const EdgeInsets.symmetric(vertical: 12),
+            child: Column(
+              mainAxisSize: MainAxisSize.min,
+              children: [
+                SingleChildScrollView(
+                  scrollDirection: Axis.horizontal,
+                  padding: const EdgeInsets.symmetric(horizontal: 16),
+                  child: Row(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: _reactionEmojis.map((emoji) {
+                      final isSelected = myReaction == emoji;
+                      return Padding(
+                        padding: const EdgeInsets.symmetric(horizontal: 4),
+                        child: InkWell(
+                          borderRadius: BorderRadius.circular(24),
+                          onTap: () {
+                            Navigator.of(sheetContext).pop();
+                            _chatService.toggleReaction(
+                              chatId: _chatId,
+                              messageId: message.id,
+                              uid: widget.currentUid,
+                              emoji: emoji,
+                            );
+                          },
+                          child: Container(
+                            padding: const EdgeInsets.all(10),
+                            decoration: BoxDecoration(
+                              color: isSelected
+                                  ? AppColors.accentMint
+                                  : Colors.transparent,
+                              shape: BoxShape.circle,
+                            ),
+                            child: Text(
+                              emoji,
+                              style: const TextStyle(fontSize: 24),
+                            ),
+                          ),
+                        ),
+                      );
+                    }).toList(),
+                  ),
+                ),
+                const Divider(),
+                ListTile(
+                  leading: const Icon(Icons.reply_rounded),
+                  title: const Text('Reply'),
+                  onTap: () {
+                    Navigator.of(sheetContext).pop();
+                    setState(() => _replyingTo = message);
+                    _focusNode.requestFocus();
+                  },
+                ),
+                if (message.senderId == widget.currentUid)
+                  ListTile(
+                    leading: const Icon(
+                      Icons.delete_outline_rounded,
+                      color: AppColors.errorRed,
+                    ),
+                    title: const Text(
+                      'Delete Message',
+                      style: TextStyle(color: AppColors.errorRed),
+                    ),
+                    onTap: () {
+                      Navigator.of(sheetContext).pop();
+                      _confirmDeleteMessage(message);
+                    },
+                  ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
   }
 
   Future<void> _confirmDeleteMessage(MessageModel message) async {
@@ -135,6 +257,28 @@ class _ChatScreenState extends State<ChatScreen> {
           ),
         );
       }
+    }
+  }
+
+  void _scrollToMessage(List<MessageModel> messages, String? targetId) {
+    if (targetId == null || targetId.isEmpty) return;
+    final idx = messages.indexWhere((m) => m.id == targetId);
+    if (idx == -1) {
+      ScaffoldMessenger.of(context)
+        ..hideCurrentSnackBar()
+        ..showSnackBar(
+          const SnackBar(
+            content: Text('Original message is no longer available.'),
+          ),
+        );
+      return;
+    }
+    if (_scrollController.hasClients) {
+      _scrollController.animateTo(
+        idx * 72.0,
+        duration: const Duration(milliseconds: 300),
+        curve: Curves.easeOut,
+      );
     }
   }
 
@@ -200,6 +344,13 @@ class _ChatScreenState extends State<ChatScreen> {
               }
 
               final messages = snapshot.data ?? const <MessageModel>[];
+              if (messages.isNotEmpty) {
+                _chatService.markChatAsRead(
+                  chatId: _chatId,
+                  uid: widget.currentUid,
+                );
+              }
+
               if (messages.isEmpty) {
                 return Center(
                   child: Padding(
@@ -237,6 +388,7 @@ class _ChatScreenState extends State<ChatScreen> {
               }
 
               return ListView.builder(
+                controller: _scrollController,
                 reverse: true,
                 padding: const EdgeInsets.symmetric(
                   horizontal: 16,
@@ -283,9 +435,23 @@ class _ChatScreenState extends State<ChatScreen> {
                       MessageBubble(
                         message: message,
                         isMe: isMe,
-                        onLongPress: isMe
-                            ? () => _confirmDeleteMessage(message)
-                            : null,
+                        currentUid: widget.currentUid,
+                        onLongPress: () => _showMessageActions(message),
+                        onSecondaryTap: () => _showMessageActions(message),
+                        onReplyTap: () => _scrollToMessage(
+                          messages,
+                          message.repliedToMessageId,
+                        ),
+                        onReactionTap: (emoji) {
+                          if (message.id.isNotEmpty) {
+                            _chatService.toggleReaction(
+                              chatId: _chatId,
+                              messageId: message.id,
+                              uid: widget.currentUid,
+                              emoji: emoji,
+                            );
+                          }
+                        },
                       ),
                     ],
                   );
@@ -294,6 +460,14 @@ class _ChatScreenState extends State<ChatScreen> {
             },
           ),
         ),
+        if (_replyingTo != null)
+          _ReplyBanner(
+            senderName: _replyingTo!.senderId == widget.currentUid
+                ? 'You'
+                : widget.peerUser.name,
+            text: _replyingTo!.message,
+            onCancel: () => setState(() => _replyingTo = null),
+          ),
         _MessageComposer(
           controller: _messageController,
           focusNode: _focusNode,
@@ -323,6 +497,74 @@ class _ChatScreenState extends State<ChatScreen> {
               ? AppColors.chatCanvasDark
               : AppColors.chatCanvasLight,
           child: chatBody,
+        ),
+      ),
+    );
+  }
+}
+
+class _ReplyBanner extends StatelessWidget {
+  final String senderName;
+  final String text;
+  final VoidCallback onCancel;
+
+  const _ReplyBanner({
+    required this.senderName,
+    required this.text,
+    required this.onCancel,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      padding: const EdgeInsets.fromLTRB(14, 8, 8, 8),
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          top: BorderSide(color: theme.colorScheme.outline),
+        ),
+      ),
+      child: Container(
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+        decoration: BoxDecoration(
+          color: theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(12),
+          border: const Border(
+            left: BorderSide(color: AppColors.primaryGreen, width: 4),
+          ),
+        ),
+        child: Row(
+          children: [
+            Expanded(
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
+                children: [
+                  Text(
+                    'Replying to $senderName',
+                    style: const TextStyle(
+                      fontSize: 12,
+                      fontWeight: FontWeight.w700,
+                      color: AppColors.primaryGreen,
+                    ),
+                  ),
+                  const SizedBox(height: 2),
+                  Text(
+                    text,
+                    maxLines: 1,
+                    overflow: TextOverflow.ellipsis,
+                    style: theme.textTheme.bodySmall,
+                  ),
+                ],
+              ),
+            ),
+            IconButton(
+              tooltip: 'Cancel reply',
+              onPressed: onCancel,
+              icon: const Icon(Icons.close_rounded, size: 18),
+            ),
+          ],
         ),
       ),
     );

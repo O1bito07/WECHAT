@@ -158,11 +158,11 @@ class _RegisterScreenState extends State<RegisterScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Center(
-                          child: WechatLogo(size: 56, showTitle: false),
+                          child: ConvoLogo(size: 56, showTitle: false),
                         ),
                         const SizedBox(height: 16),
                         Text(
-                          'Join WECHAT',
+                          'Join Convo',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.headlineMedium,
                         ),

@@ -6,7 +6,7 @@ import '../services/firestore_service.dart';
 import '../widgets/user_tile.dart';
 import 'chat_screen.dart';
 
-/// Dedicated User Search screen for finding registered WECHAT users by unique
+/// Dedicated User Search screen for finding registered Convo users by unique
 /// `@username` (with or without the `@` prefix).
 class UserSearchScreen extends StatefulWidget {
   static const String routeName = '/search';

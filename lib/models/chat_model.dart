@@ -7,6 +7,7 @@ class ChatModel {
   final String lastMessage;
   final DateTime? lastMessageTime;
   final String lastSenderId;
+  final Map<String, int> unreadCounts;
 
   const ChatModel({
     required this.chatId,
@@ -14,6 +15,7 @@ class ChatModel {
     required this.lastMessage,
     this.lastMessageTime,
     this.lastSenderId = '',
+    this.unreadCounts = const {},
   });
 
   /// Builds a deterministic, order-independent conversation ID for two users
@@ -31,6 +33,9 @@ class ChatModel {
     return '';
   }
 
+  /// Returns the unread message count for [uid].
+  int unreadCountFor(String uid) => unreadCounts[uid] ?? 0;
+
   factory ChatModel.fromMap(Map<String, dynamic> map, {String? documentId}) {
     final rawParticipants = map['participants'];
     final participantsList = rawParticipants is Iterable
@@ -45,12 +50,23 @@ class ChatModel {
       parsedTime = rawTime;
     }
 
+    final rawUnread = map['unreadCounts'];
+    final unreadMap = <String, int>{};
+    if (rawUnread is Map) {
+      rawUnread.forEach((key, value) {
+        if (value is num) {
+          unreadMap[key.toString()] = value.toInt();
+        }
+      });
+    }
+
     return ChatModel(
       chatId: (map['chatId'] as String?) ?? documentId ?? '',
       participants: participantsList,
       lastMessage: (map['lastMessage'] as String?) ?? '',
       lastMessageTime: parsedTime,
       lastSenderId: (map['lastSenderId'] as String?) ?? '',
+      unreadCounts: unreadMap,
     );
   }
 
@@ -68,6 +84,7 @@ class ChatModel {
           ? Timestamp.fromDate(lastMessageTime!)
           : FieldValue.serverTimestamp(),
       'lastSenderId': lastSenderId,
+      'unreadCounts': unreadCounts,
     };
   }
 }

@@ -68,6 +68,11 @@ service cloud.firestore {
         && request.resource.data.name.size() <= 100;
 
       allow delete: if isOwner(userId);
+
+      // Device FCM tokens: strictly restricted to the owning user.
+      match /fcmTokens/{tokenId} {
+        allow read, write: if isOwner(userId);
+      }
     }
 
     // One-to-one conversations: strictly restricted to participants.
@@ -106,7 +111,8 @@ service cloud.firestore {
           && request.resource.data.message.size() <= 4000
           && request.resource.data.messageType is string;
 
-        allow update: if false;
+        allow update: if isChatParticipant(chatId)
+          && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['reactions']);
         allow delete: if isChatParticipant(chatId)
           && resource.data.senderId == request.auth.uid;
       }

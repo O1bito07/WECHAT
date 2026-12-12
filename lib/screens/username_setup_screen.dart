@@ -143,7 +143,7 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Center(
-                          child: WechatLogo(size: 56, showTitle: false),
+                          child: ConvoLogo(size: 56, showTitle: false),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -153,7 +153,7 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
                         ),
                         const SizedBox(height: 8),
                         Text(
-                          'Pick a unique username so friends can find and message you on WECHAT.',
+                          'Pick a unique username so friends can find and message you on Convo.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium,
                         ),
@@ -208,7 +208,7 @@ class _UsernameSetupScreenState extends State<UsernameSetupScreen> {
                         ],
                         const SizedBox(height: 20),
                         CustomButton(
-                          label: 'Continue to WECHAT',
+                          label: 'Continue to Convo',
                           icon: Icons.check_rounded,
                           isLoading: _isSaving,
                           onPressed: _saveUsername,

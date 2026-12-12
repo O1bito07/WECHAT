@@ -1,14 +1,15 @@
 import 'package:material_ui/material_ui.dart';
 import '../utils/app_colors.dart';
 
-/// WECHAT brand badge and wordmark used across Welcome, Auth, and Dashboard screens.
-class WechatLogo extends StatelessWidget {
+/// Convo brand badge and wordmark with a cursive/script capital `C`
+/// and modern typography for `onvo`.
+class ConvoLogo extends StatelessWidget {
   final double size;
   final bool showTitle;
   final bool showSubtitle;
   final bool lightOnDark;
 
-  const WechatLogo({
+  const ConvoLogo({
     super.key,
     this.size = 56,
     this.showTitle = true,
@@ -48,38 +49,47 @@ class WechatLogo extends StatelessWidget {
               ),
             ],
           ),
-          child: Stack(
-            alignment: Alignment.center,
-            children: [
-              Icon(
-                Icons.chat_bubble_rounded,
-                size: size * 0.56,
+          child: Center(
+            child: Text(
+              'C',
+              style: TextStyle(
                 color: iconColor,
+                fontSize: size * 0.62,
+                fontFamily: 'serif',
+                fontStyle: FontStyle.italic,
+                fontWeight: FontWeight.w700,
+                height: 1.0,
               ),
-              Positioned(
-                top: size * 0.34,
-                child: Row(
-                  mainAxisSize: MainAxisSize.min,
-                  children: [
-                    _Dot(color: badgeColor, size: size * 0.08),
-                    SizedBox(width: size * 0.06),
-                    _Dot(color: badgeColor, size: size * 0.08),
-                    SizedBox(width: size * 0.06),
-                    _Dot(color: badgeColor, size: size * 0.08),
-                  ],
-                ),
-              ),
-            ],
+            ),
           ),
         ),
         if (showTitle) ...[
-          SizedBox(height: size * 0.22),
-          Text(
-            'WECHAT',
-            style: theme.textTheme.headlineMedium?.copyWith(
-              color: titleColor,
-              fontWeight: FontWeight.w800,
-              letterSpacing: 1.4,
+          SizedBox(height: size * 0.2),
+          RichText(
+            text: TextSpan(
+              children: [
+                TextSpan(
+                  text: 'C',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: lightOnDark
+                        ? AppColors.pureWhite
+                        : AppColors.primaryGreen,
+                    fontFamily: 'serif',
+                    fontStyle: FontStyle.italic,
+                    fontWeight: FontWeight.w800,
+                    fontSize: (theme.textTheme.headlineMedium?.fontSize ?? 28) *
+                        1.15,
+                  ),
+                ),
+                TextSpan(
+                  text: 'onvo',
+                  style: theme.textTheme.headlineMedium?.copyWith(
+                    color: titleColor,
+                    fontWeight: FontWeight.w700,
+                    letterSpacing: 0.5,
+                  ),
+                ),
+              ],
             ),
           ),
         ],
@@ -96,22 +106,6 @@ class WechatLogo extends StatelessWidget {
           ),
         ],
       ],
-    );
-  }
-}
-
-class _Dot extends StatelessWidget {
-  final Color color;
-  final double size;
-
-  const _Dot({required this.color, required this.size});
-
-  @override
-  Widget build(BuildContext context) {
-    return Container(
-      width: size,
-      height: size,
-      decoration: BoxDecoration(color: color, shape: BoxShape.circle),
     );
   }
 }

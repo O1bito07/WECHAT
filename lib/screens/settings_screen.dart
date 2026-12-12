@@ -22,7 +22,7 @@ class SettingsScreen extends StatelessWidget {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out of WECHAT?'),
+        title: const Text('Log out of Convo?'),
         content: const Text('You will need to sign in again to access chats.'),
         actions: [
           TextButton(
@@ -140,7 +140,7 @@ class SettingsScreen extends StatelessWidget {
                   const Card(
                     child: ListTile(
                       leading: Icon(Icons.chat_bubble_outline_rounded),
-                      title: Text('WECHAT'),
+                      title: Text('Convo'),
                       subtitle: Text(
                         'Cross-Platform Real-Time Chat (Android & Web) • v1.0.0',
                       ),

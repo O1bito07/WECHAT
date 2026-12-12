@@ -51,7 +51,7 @@ class _LoginScreenState extends State<LoginScreen> {
         password: _passwordController.text,
       );
       if (!mounted) return;
-      _showSnackBar('Welcome back to WECHAT!', isError: false);
+      _showSnackBar('Welcome back to Convo!', isError: false);
       Navigator.of(context).popUntil((route) => route.isFirst);
     } on AuthFailure catch (e) {
       if (mounted) _showSnackBar(e.message, isError: true);
@@ -164,7 +164,7 @@ class _LoginScreenState extends State<LoginScreen> {
                       crossAxisAlignment: CrossAxisAlignment.stretch,
                       children: [
                         const Center(
-                          child: WechatLogo(size: 56, showTitle: false),
+                          child: ConvoLogo(size: 56, showTitle: false),
                         ),
                         const SizedBox(height: 16),
                         Text(
@@ -174,7 +174,7 @@ class _LoginScreenState extends State<LoginScreen> {
                         ),
                         const SizedBox(height: 6),
                         Text(
-                          'Sign in with your WECHAT account to continue.',
+                          'Sign in with your Convo account to continue.',
                           textAlign: TextAlign.center,
                           style: theme.textTheme.bodyMedium,
                         ),

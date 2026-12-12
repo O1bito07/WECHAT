@@ -1,7 +1,7 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 /// Represents an individual chat message stored under
-/// `chats/{chatId}/messages/{messageId}`.
+/// `chats/{chatId}/messages/{messageId}`, including reactions and reply metadata.
 class MessageModel {
   final String id;
   final String senderId;
@@ -9,6 +9,12 @@ class MessageModel {
   final String message;
   final DateTime? timestamp;
   final String messageType;
+  final Map<String, String> reactions;
+  final String? repliedToMessageId;
+  final String? repliedToSenderId;
+  final String? repliedToSenderName;
+  final String? repliedToText;
+  final String? replyType;
 
   const MessageModel({
     required this.id,
@@ -17,7 +23,15 @@ class MessageModel {
     required this.message,
     this.timestamp,
     this.messageType = 'text',
+    this.reactions = const {},
+    this.repliedToMessageId,
+    this.repliedToSenderId,
+    this.repliedToSenderName,
+    this.repliedToText,
+    this.replyType,
   });
+
+  bool get isReply => (repliedToMessageId ?? '').isNotEmpty;
 
   factory MessageModel.fromMap(Map<String, dynamic> map, {String? documentId}) {
     final rawTime = map['timestamp'];
@@ -28,6 +42,16 @@ class MessageModel {
       parsedTime = rawTime;
     }
 
+    final rawReactions = map['reactions'];
+    final reactionsMap = <String, String>{};
+    if (rawReactions is Map) {
+      rawReactions.forEach((key, value) {
+        if (value != null && value.toString().isNotEmpty) {
+          reactionsMap[key.toString()] = value.toString();
+        }
+      });
+    }
+
     return MessageModel(
       id: documentId ?? (map['id'] as String?) ?? '',
       senderId: (map['senderId'] as String?) ?? '',
@@ -35,6 +59,12 @@ class MessageModel {
       message: (map['message'] as String?) ?? '',
       timestamp: parsedTime,
       messageType: (map['messageType'] as String?) ?? 'text',
+      reactions: reactionsMap,
+      repliedToMessageId: map['repliedToMessageId'] as String?,
+      repliedToSenderId: map['repliedToSenderId'] as String?,
+      repliedToSenderName: map['repliedToSenderName'] as String?,
+      repliedToText: map['repliedToText'] as String?,
+      replyType: map['replyType'] as String?,
     );
   }
 
@@ -54,6 +84,13 @@ class MessageModel {
           ? Timestamp.fromDate(timestamp!)
           : FieldValue.serverTimestamp(),
       'messageType': messageType,
+      if (reactions.isNotEmpty) 'reactions': reactions,
+      if (repliedToMessageId != null) 'repliedToMessageId': repliedToMessageId,
+      if (repliedToSenderId != null) 'repliedToSenderId': repliedToSenderId,
+      if (repliedToSenderName != null)
+        'repliedToSenderName': repliedToSenderName,
+      if (repliedToText != null) 'repliedToText': repliedToText,
+      if (replyType != null) 'replyType': replyType,
     };
   }
 }

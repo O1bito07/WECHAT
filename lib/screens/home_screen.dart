@@ -51,7 +51,7 @@ class _HomeScreenState extends State<HomeScreen> {
     final shouldLogout = await showDialog<bool>(
       context: context,
       builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out of WECHAT?'),
+        title: const Text('Log out of Convo?'),
         content: const Text('You can sign back in anytime with your email.'),
         actions: [
           TextButton(
@@ -130,7 +130,7 @@ class _HomeScreenState extends State<HomeScreen> {
               fontWeight: FontWeight.w700,
               letterSpacing: 0.4,
             ),
-            title: const Text('WECHAT'),
+            title: const Text('Convo'),
             actions: [
               IconButton(
                 tooltip: 'Search by @username',
@@ -484,7 +484,7 @@ class _HomeScreenState extends State<HomeScreen> {
         final peer = usersById[peerId] ??
             UserModel(
               uid: peerId,
-              name: 'WECHAT User',
+              name: 'Convo User',
               email: '',
             );
         final isSelected = isWide && _selectedPeer?.uid == peer.uid;
@@ -507,6 +507,7 @@ class _HomeScreenState extends State<HomeScreen> {
             trailingTime: DateFormatter.formatChatListTime(
               chat.lastMessageTime,
             ),
+            unreadCount: chat.unreadCountFor(currentUser.uid),
             highlightSubtitle:
                 chat.lastSenderId != currentUser.uid && chat.lastMessage.isNotEmpty,
             onTap: () => _openConversation(currentUser.uid, peer, isWide),
@@ -537,7 +538,7 @@ class _EmptyDetailPane extends StatelessWidget {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              const WechatLogo(size: 72, showTitle: true),
+              const ConvoLogo(size: 72, showTitle: true),
               const SizedBox(height: 12),
               Text(
                 'Hello, ${currentUser.name}!',

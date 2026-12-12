@@ -1,9 +1,11 @@
 import 'package:firebase_auth/firebase_auth.dart';
 import 'package:firebase_core/firebase_core.dart';
+import 'package:firebase_messaging/firebase_messaging.dart';
 import 'package:material_ui/material_ui.dart';
 
 import 'firebase_options.dart';
 import 'models/user_model.dart';
+import 'screens/chat_screen.dart';
 import 'screens/home_screen.dart';
 import 'screens/login_screen.dart';
 import 'screens/profile_screen.dart';
@@ -13,26 +15,30 @@ import 'screens/user_search_screen.dart';
 import 'screens/username_setup_screen.dart';
 import 'screens/welcome_screen.dart';
 import 'services/firestore_service.dart';
+import 'services/notification_service.dart';
 import 'services/update_service.dart';
 import 'utils/app_theme.dart';
 import 'utils/theme_controller.dart';
 import 'widgets/update_dialog.dart';
 import 'widgets/wechat_logo.dart';
 
+final GlobalKey<NavigatorState> rootNavigatorKey = GlobalKey<NavigatorState>();
+
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
   await Firebase.initializeApp(
     options: DefaultFirebaseOptions.currentPlatform,
   );
-  runApp(WeChatApp());
+  FirebaseMessaging.onBackgroundMessage(firebaseMessagingBackgroundHandler);
+  runApp(ConvoApp());
 }
 
-/// Root WECHAT application widget configuring theming, navigation, and auth state.
-class WeChatApp extends StatelessWidget {
+/// Root Convo application widget configuring theming, navigation, and auth state.
+class ConvoApp extends StatelessWidget {
   final ThemeController themeController;
   final Widget? homeOverride;
 
-  WeChatApp({
+  ConvoApp({
     super.key,
     ThemeController? themeController,
     this.homeOverride,
@@ -44,7 +50,8 @@ class WeChatApp extends StatelessWidget {
       animation: themeController,
       builder: (context, _) {
         return MaterialApp(
-          title: 'WECHAT',
+          navigatorKey: rootNavigatorKey,
+          title: 'Convo',
           debugShowCheckedModeBanner: false,
           theme: AppTheme.lightTheme,
           darkTheme: AppTheme.darkTheme,
@@ -80,10 +87,29 @@ class _AuthGate extends StatefulWidget {
 }
 
 class _AuthGateState extends State<_AuthGate> {
+  bool _notificationsInitialized = false;
+
   @override
   void initState() {
     super.initState();
     WidgetsBinding.instance.addPostFrameCallback((_) => _checkUpdates());
+  }
+
+  Future<void> _initNotificationsIfNeeded() async {
+    if (_notificationsInitialized) return;
+    _notificationsInitialized = true;
+    NotificationService.instance.onNotificationTap = (senderId, chatId) async {
+      final currentUid = FirebaseAuth.instance.currentUser?.uid;
+      if (currentUid == null || senderId.isEmpty) return;
+      final peer = await FirestoreService().getUserProfile(senderId);
+      if (peer == null) return;
+      rootNavigatorKey.currentState?.push(
+        MaterialPageRoute<void>(
+          builder: (_) => ChatScreen(currentUid: currentUid, peerUser: peer),
+        ),
+      );
+    };
+    await NotificationService.instance.initialize();
   }
 
   Future<void> _checkUpdates() async {
@@ -103,7 +129,7 @@ class _AuthGateState extends State<_AuthGate> {
               child: Column(
                 mainAxisSize: MainAxisSize.min,
                 children: [
-                  WechatLogo(size: 72, showTitle: true),
+                  ConvoLogo(size: 72, showTitle: true),
                   SizedBox(height: 24),
                   CircularProgressIndicator(),
                 ],
@@ -114,8 +140,11 @@ class _AuthGateState extends State<_AuthGate> {
 
         final authUser = snapshot.data;
         if (authUser == null) {
+          _notificationsInitialized = false;
           return const WelcomeScreen();
         }
+
+        _initNotificationsIfNeeded();
 
         return StreamBuilder<UserModel?>(
           stream: FirestoreService().streamUserProfile(authUser.uid),

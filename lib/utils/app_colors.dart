@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Brand and semantic color palette for WECHAT (WhatsApp-inspired green & white).
+/// Brand and semantic color palette for Convo (WhatsApp-inspired green & white).
 class AppColors {
   AppColors._();
 

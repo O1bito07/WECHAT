@@ -2,6 +2,7 @@ import 'package:firebase_auth/firebase_auth.dart';
 import '../models/user_model.dart';
 import '../utils/validators.dart';
 import 'firestore_service.dart';
+import 'notification_service.dart';
 
 /// User-facing exception thrown by [AuthService].
 class AuthFailure implements Exception {
@@ -124,6 +125,7 @@ class AuthService {
   }
 
   Future<void> signOut() async {
+    await NotificationService.instance.removeCurrentToken();
     final uid = _auth.currentUser?.uid;
     if (uid != null) {
       await _firestoreService.setUserPresence(uid, isOnline: false);
