@@ -36,10 +36,12 @@ class MessageBubble extends StatelessWidget {
             ? AppColors.receivedBubbleDark
             : AppColors.receivedBubbleLight);
 
-    final textColor =
-        isDark ? AppColors.darkTextPrimary : AppColors.lightTextPrimary;
-    final timeColor =
-        isDark ? AppColors.darkTextSecondary : AppColors.lightTextSecondary;
+    final textColor = isMe
+        ? AppColors.softWhite
+        : (isDark ? AppColors.softWhite : AppColors.lightTextPrimary);
+    final timeColor = isMe
+        ? AppColors.softWhite.withValues(alpha: 0.78)
+        : (isDark ? AppColors.mutedBlueGrey : AppColors.lightTextSecondary);
 
     final timeLabel = message.timestamp != null
         ? DateFormatter.formatTime(message.timestamp!)
@@ -74,19 +76,28 @@ class MessageBubble extends StatelessWidget {
                   padding:
                       const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
                   decoration: BoxDecoration(
-                    color: bubbleColor,
+                    color: isMe ? null : bubbleColor,
+                    gradient: isMe
+                        ? const LinearGradient(
+                            colors: [
+                              AppColors.electricViolet,
+                              AppColors.deepViolet,
+                            ],
+                            begin: Alignment.topLeft,
+                            end: Alignment.bottomRight,
+                          )
+                        : null,
                     borderRadius: BorderRadius.only(
-                      topLeft: const Radius.circular(16),
-                      topRight: const Radius.circular(16),
-                      bottomLeft: Radius.circular(isMe ? 16 : 4),
-                      bottomRight: Radius.circular(isMe ? 4 : 16),
+                      topLeft: const Radius.circular(18),
+                      topRight: const Radius.circular(18),
+                      bottomLeft: Radius.circular(isMe ? 18 : 6),
+                      bottomRight: Radius.circular(isMe ? 6 : 18),
                     ),
                     boxShadow: [
                       BoxShadow(
-                        color:
-                            Colors.black.withValues(alpha: isDark ? 0.16 : 0.05),
-                        blurRadius: 4,
-                        offset: const Offset(0, 1),
+                        color: Colors.black.withValues(alpha: isDark ? 0.22 : 0.06),
+                        blurRadius: 8,
+                        offset: const Offset(0, 2),
                       ),
                     ],
                   ),
@@ -173,7 +184,7 @@ class MessageBubble extends StatelessWidget {
                                   : Icons.schedule_rounded,
                               size: 14,
                               color: message.timestamp != null
-                                  ? AppColors.accentGreen
+                                  ? AppColors.cyanAccent
                                   : timeColor,
                             ),
                           ],

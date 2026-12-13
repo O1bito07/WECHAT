@@ -1,5 +1,33 @@
+import 'package:google_fonts/google_fonts.dart';
 import 'package:material_ui/material_ui.dart';
 import '../utils/app_colors.dart';
+
+/// Connected cursive `Convo` brand wordmark using Pacifico.
+class ConvoWordmark extends StatelessWidget {
+  final Color? color;
+  final double fontSize;
+
+  const ConvoWordmark({
+    super.key,
+    this.color,
+    this.fontSize = 28,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final effectiveColor = color ?? Theme.of(context).colorScheme.onSurface;
+    return Text(
+      'Convo',
+      style: GoogleFonts.pacifico(
+        color: effectiveColor,
+        fontSize: fontSize,
+        fontWeight: FontWeight.w400,
+        letterSpacing: 0.4,
+        height: 1.15,
+      ),
+    );
+  }
+}
 
 /// Convo brand badge and wordmark with a cursive/script capital `C`
 /// and modern typography for `onvo`.
@@ -35,7 +63,7 @@ class ConvoLogo extends StatelessWidget {
             gradient: lightOnDark
                 ? null
                 : const LinearGradient(
-                    colors: [AppColors.accentGreen, AppColors.primaryGreen],
+                    colors: [AppColors.electricViolet, AppColors.cyanAccent],
                     begin: Alignment.topLeft,
                     end: Alignment.bottomRight,
                   ),
@@ -65,32 +93,9 @@ class ConvoLogo extends StatelessWidget {
         ),
         if (showTitle) ...[
           SizedBox(height: size * 0.2),
-          RichText(
-            text: TextSpan(
-              children: [
-                TextSpan(
-                  text: 'C',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: lightOnDark
-                        ? AppColors.pureWhite
-                        : AppColors.primaryGreen,
-                    fontFamily: 'serif',
-                    fontStyle: FontStyle.italic,
-                    fontWeight: FontWeight.w800,
-                    fontSize: (theme.textTheme.headlineMedium?.fontSize ?? 28) *
-                        1.15,
-                  ),
-                ),
-                TextSpan(
-                  text: 'onvo',
-                  style: theme.textTheme.headlineMedium?.copyWith(
-                    color: titleColor,
-                    fontWeight: FontWeight.w700,
-                    letterSpacing: 0.5,
-                  ),
-                ),
-              ],
-            ),
+          ConvoWordmark(
+            color: titleColor,
+            fontSize: 32,
           ),
         ],
         if (showSubtitle) ...[

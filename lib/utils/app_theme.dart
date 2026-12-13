@@ -1,21 +1,52 @@
 import 'package:material_ui/material_ui.dart';
 import 'app_colors.dart';
 
-/// Light and Dark Material 3 themes for Convo.
+/// Dark (Midnight Navy + Electric Violet) and Light Material 3 themes for Convo.
 class AppTheme {
   AppTheme._();
+
+  static ThemeData get darkTheme {
+    const colorScheme = ColorScheme(
+      brightness: Brightness.dark,
+      primary: AppColors.electricViolet,
+      onPrimary: AppColors.softWhite,
+      primaryContainer: Color(0xFF251E4D),
+      onPrimaryContainer: AppColors.softWhite,
+      secondary: AppColors.cyanAccent,
+      onSecondary: AppColors.midnightNavy,
+      secondaryContainer: AppColors.slateBlue,
+      onSecondaryContainer: AppColors.softWhite,
+      surface: AppColors.deepSlate,
+      onSurface: AppColors.softWhite,
+      surfaceContainerHighest: AppColors.slateBlue,
+      onSurfaceVariant: AppColors.mutedBlueGrey,
+      error: Color(0xFFF87171),
+      onError: Color(0xFF450A0A),
+      outline: AppColors.darkBorder,
+    );
+
+    return _buildTheme(
+      colorScheme: colorScheme,
+      scaffoldBackground: AppColors.midnightNavy,
+      cardColor: AppColors.deepSlate,
+      inputFillColor: AppColors.slateBlue,
+      borderColor: AppColors.darkBorder,
+      textPrimary: AppColors.softWhite,
+      textSecondary: AppColors.mutedBlueGrey,
+    );
+  }
 
   static ThemeData get lightTheme {
     const colorScheme = ColorScheme(
       brightness: Brightness.light,
-      primary: AppColors.primaryGreen,
+      primary: AppColors.electricViolet,
       onPrimary: AppColors.pureWhite,
-      primaryContainer: AppColors.accentMint,
-      onPrimaryContainer: AppColors.primaryDarkGreen,
-      secondary: AppColors.accentGreen,
-      onSecondary: AppColors.pureWhite,
+      primaryContainer: Color(0xFFEDE9FE),
+      onPrimaryContainer: AppColors.deepViolet,
+      secondary: AppColors.cyanAccent,
+      onSecondary: AppColors.midnightNavy,
       secondaryContainer: AppColors.lightSurfaceVariant,
-      onSecondaryContainer: AppColors.primaryDarkGreen,
+      onSecondaryContainer: AppColors.lightTextPrimary,
       surface: AppColors.lightSurface,
       onSurface: AppColors.lightTextPrimary,
       surfaceContainerHighest: AppColors.lightSurfaceVariant,
@@ -33,37 +64,6 @@ class AppTheme {
       borderColor: AppColors.lightBorder,
       textPrimary: AppColors.lightTextPrimary,
       textSecondary: AppColors.lightTextSecondary,
-    );
-  }
-
-  static ThemeData get darkTheme {
-    const colorScheme = ColorScheme(
-      brightness: Brightness.dark,
-      primary: AppColors.accentGreen,
-      onPrimary: Color(0xFF052E25),
-      primaryContainer: AppColors.sentBubbleDark,
-      onPrimaryContainer: Color(0xFFD9FDD3),
-      secondary: AppColors.primaryGreen,
-      onSecondary: AppColors.pureWhite,
-      secondaryContainer: AppColors.darkSurfaceVariant,
-      onSecondaryContainer: AppColors.darkTextPrimary,
-      surface: AppColors.darkSurface,
-      onSurface: AppColors.darkTextPrimary,
-      surfaceContainerHighest: AppColors.darkSurfaceVariant,
-      onSurfaceVariant: AppColors.darkTextSecondary,
-      error: Color(0xFFF87171),
-      onError: Color(0xFF450A0A),
-      outline: AppColors.darkBorder,
-    );
-
-    return _buildTheme(
-      colorScheme: colorScheme,
-      scaffoldBackground: AppColors.darkBackground,
-      cardColor: AppColors.darkSurface,
-      inputFillColor: AppColors.darkSurfaceVariant,
-      borderColor: AppColors.darkBorder,
-      textPrimary: AppColors.darkTextPrimary,
-      textSecondary: AppColors.darkTextSecondary,
     );
   }
 
@@ -118,7 +118,7 @@ class AppTheme {
         backgroundColor: cardColor,
         foregroundColor: textPrimary,
         elevation: 0,
-        scrolledUnderElevation: 1,
+        scrolledUnderElevation: 0,
         centerTitle: false,
         titleTextStyle: TextStyle(
           color: textPrimary,
@@ -148,7 +148,7 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colorScheme.primary, width: 1.8),
+          borderSide: const BorderSide(color: AppColors.electricViolet, width: 1.8),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
@@ -161,8 +161,8 @@ class AppTheme {
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: colorScheme.primary,
-          foregroundColor: colorScheme.onPrimary,
+          backgroundColor: AppColors.electricViolet,
+          foregroundColor: AppColors.softWhite,
           minimumSize: const Size.fromHeight(50),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
@@ -175,9 +175,9 @@ class AppTheme {
       ),
       outlinedButtonTheme: OutlinedButtonThemeData(
         style: OutlinedButton.styleFrom(
-          foregroundColor: colorScheme.primary,
+          foregroundColor: AppColors.electricViolet,
           minimumSize: const Size.fromHeight(50),
-          side: BorderSide(color: colorScheme.primary, width: 1.4),
+          side: const BorderSide(color: AppColors.electricViolet, width: 1.4),
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(14),
           ),

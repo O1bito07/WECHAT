@@ -1,7 +1,7 @@
+import 'dart:convert';
 import 'dart:typed_data';
-import 'package:firebase_storage/firebase_storage.dart';
+import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
-import '../firebase_options.dart';
 
 /// User-facing exception thrown by [StorageService].
 class StorageFailure implements Exception {
@@ -13,27 +13,28 @@ class StorageFailure implements Exception {
   String toString() => message;
 }
 
-/// Handles profile photo validation, upload to Firebase Storage, and verification.
+/// Handles profile photo validation and upload to Cloudinary's free plan
+/// without exposing API secrets in frontend code.
 class StorageService {
   static const int maxFileSizeBytes = 5 * 1024 * 1024; // 5 MB
   static const Set<String> _allowedExtensions = {'jpg', 'jpeg', 'png', 'webp'};
 
-  final FirebaseStorage _storage;
+  static const String _cloudName = String.fromEnvironment('CLOUDINARY_CLOUD_NAME');
+  static const String _uploadPreset =
+      String.fromEnvironment('CLOUDINARY_UPLOAD_PRESET');
+  static const String _signatureEndpoint =
+      String.fromEnvironment('CLOUDINARY_SIGNATURE_ENDPOINT');
 
-  StorageService({FirebaseStorage? storage})
-      : _storage = storage ?? FirebaseStorage.instance;
-
-  /// Validates, uploads [file] to `profile_pictures/{uid}/profile_{timestamp}.{ext}`,
-  /// verifies the uploaded object exists, and returns its download URL.
+  /// Validates and uploads [file] to Cloudinary, returning the `secure_url`.
   Future<String> uploadProfilePhoto({
     required String uid,
     required XFile file,
     void Function(double progress)? onProgress,
   }) async {
-    final bucket = DefaultFirebaseOptions.currentPlatform.storageBucket;
-    if (bucket == null || bucket.trim().isEmpty) {
+    if (_cloudName.isEmpty ||
+        (_uploadPreset.isEmpty && _signatureEndpoint.isEmpty)) {
       throw const StorageFailure(
-        'Firebase Storage bucket is not configured. Enable Storage in Firebase Console (Blaze plan) and re-run flutterfire configure.',
+        'Cloudinary is not configured yet. Provide CLOUDINARY_CLOUD_NAME and CLOUDINARY_UPLOAD_PRESET (or CLOUDINARY_SIGNATURE_ENDPOINT) via --dart-define.',
       );
     }
 
@@ -54,55 +55,63 @@ class StorageService {
       );
     }
 
-    final contentType = ext == 'png'
-        ? 'image/png'
-        : ext == 'webp'
-            ? 'image/webp'
-            : 'image/jpeg';
-
-    final timestamp = DateTime.now().millisecondsSinceEpoch;
-    final ref =
-        _storage.ref().child('profile_pictures/$uid/profile_$timestamp.$ext');
+    onProgress?.call(0.2);
 
     try {
-      final uploadTask = ref.putData(
-        bytes,
-        SettableMetadata(contentType: contentType),
+      final uri = Uri.parse(
+        'https://api.cloudinary.com/v1_1/$_cloudName/image/upload',
+      );
+      final request = http.MultipartRequest('POST', uri)
+        ..fields['folder'] = 'convo/profile_pictures/$uid';
+
+      if (_signatureEndpoint.isNotEmpty) {
+        final sigRes = await http.post(
+          Uri.parse(_signatureEndpoint),
+          headers: {'Content-Type': 'application/json'},
+          body: jsonEncode({'uid': uid, 'folder': 'convo/profile_pictures/$uid'}),
+        );
+        if (sigRes.statusCode != 200) {
+          throw const StorageFailure(
+            'Could not obtain upload signature from backend.',
+          );
+        }
+        final sigData = jsonDecode(sigRes.body) as Map<String, dynamic>;
+        request.fields['signature'] = sigData['signature'].toString();
+        request.fields['timestamp'] = sigData['timestamp'].toString();
+        request.fields['api_key'] = sigData['apiKey'].toString();
+      } else {
+        request.fields['upload_preset'] = _uploadPreset;
+      }
+
+      request.files.add(
+        http.MultipartFile.fromBytes(
+          'file',
+          bytes,
+          filename: 'profile_${DateTime.now().millisecondsSinceEpoch}.$ext',
+        ),
       );
 
-      if (onProgress != null) {
-        uploadTask.snapshotEvents.listen((snapshot) {
-          if (snapshot.totalBytes > 0) {
-            onProgress(snapshot.bytesTransferred / snapshot.totalBytes);
-          }
-        });
-      }
+      onProgress?.call(0.6);
+      final streamed = await request.send();
+      final body = await streamed.stream.bytesToString();
+      onProgress?.call(1.0);
 
-      final snapshot = await uploadTask;
-      if (snapshot.state != TaskState.success) {
-        throw const StorageFailure('Upload did not complete. Please try again.');
-      }
-
-      // Verify the object exists at the exact reference before requesting URL.
-      await ref.getMetadata();
-      return await ref.getDownloadURL();
-    } on FirebaseException catch (e) {
-      if (e.code == 'unauthorized' || e.code == 'permission-denied') {
-        throw const StorageFailure(
-          'Permission denied. Make sure you are signed in and Storage rules are deployed.',
+      if (streamed.statusCode < 200 || streamed.statusCode >= 300) {
+        throw StorageFailure(
+          'Cloudinary upload failed (${streamed.statusCode}): $body',
         );
       }
-      if (e.code == 'object-not-found' ||
-          e.code == 'bucket-not-found' ||
-          e.code == 'project-not-found' ||
-          e.code == 'unknown') {
-        throw const StorageFailure(
-          'Firebase Storage bucket is not provisioned on this project yet. Enable Storage in Firebase Console (Blaze plan required on new projects).',
-        );
+
+      final jsonMap = jsonDecode(body) as Map<String, dynamic>;
+      final secureUrl = jsonMap['secure_url'] as String?;
+      if (secureUrl == null || secureUrl.isEmpty) {
+        throw const StorageFailure('Cloudinary did not return an image URL.');
       }
-      throw StorageFailure(
-        e.message ?? 'Failed to upload profile photo (${e.code}).',
-      );
+      return secureUrl;
+    } on StorageFailure {
+      rethrow;
+    } catch (e) {
+      throw StorageFailure('Failed to upload profile photo: $e');
     }
   }
 

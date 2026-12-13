@@ -4,7 +4,7 @@ import 'package:material_ui/material_ui.dart';
 class ThemeController extends ChangeNotifier {
   ThemeMode _themeMode;
 
-  ThemeController({ThemeMode initialMode = ThemeMode.light})
+  ThemeController({ThemeMode initialMode = ThemeMode.dark})
       : _themeMode = initialMode;
 
   ThemeMode get themeMode => _themeMode;

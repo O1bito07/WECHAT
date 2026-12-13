@@ -69,7 +69,7 @@ class UserAvatar extends StatelessWidget {
             width: dotSize,
             height: dotSize,
             decoration: BoxDecoration(
-              color: AppColors.onlineGreen,
+              color: AppColors.onlineCyan,
               shape: BoxShape.circle,
               border: Border.all(
                 color: Theme.of(context).colorScheme.surface,

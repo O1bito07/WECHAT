@@ -1,60 +1,70 @@
 import 'package:material_ui/material_ui.dart';
 
-/// Brand and semantic color palette for Convo (WhatsApp-inspired green & white).
+/// Brand and semantic color palette for Convo (Midnight Navy, Electric Violet & Cyan).
 class AppColors {
   AppColors._();
 
-  // Brand Primary & Secondary
-  static const Color primaryGreen = Color(0xFF008069);
-  static const Color primaryDarkGreen = Color(0xFF006352);
-  static const Color accentGreen = Color(0xFF00A884);
-  static const Color accentMint = Color(0xFFE7F8F3);
+  // Convo Brand Palette
+  static const Color midnightNavy = Color(0xFF0B1220);
+  static const Color deepSlate = Color(0xFF111C2C);
+  static const Color slateBlue = Color(0xFF1B293B);
+  static const Color electricViolet = Color(0xFF7957FF);
+  static const Color deepViolet = Color(0xFF5E3CE8);
+  static const Color cyanAccent = Color(0xFF32C5E8);
+  static const Color softWhite = Color(0xFFF5F7FF);
+  static const Color mutedBlueGrey = Color(0xFF9AA9BC);
   static const Color pureWhite = Color(0xFFFFFFFF);
 
-  // Light Mode Surfaces
-  static const Color lightBackground = Color(0xFFF7F8FA);
-  static const Color lightSurface = pureWhite;
-  static const Color lightSurfaceVariant = Color(0xFFF0F2F5);
-  static const Color lightTextPrimary = Color(0xFF111B21);
-  static const Color lightTextSecondary = Color(0xFF667781);
-  static const Color lightBorder = Color(0xFFE9EDEF);
+  // Semantic Aliases
+  static const Color primaryViolet = electricViolet;
+  static const Color primaryGreen = electricViolet; // Alias for legacy callers
+  static const Color accentGreen = cyanAccent;
+  static const Color accentMint = Color(0xFF231D4B);
 
-  // Dark Mode Surfaces
-  static const Color darkBackground = Color(0xFF0B141A);
-  static const Color darkSurface = Color(0xFF111B21);
-  static const Color darkSurfaceVariant = Color(0xFF202C33);
-  static const Color darkTextPrimary = Color(0xFFE9EDEF);
-  static const Color darkTextSecondary = Color(0xFF8696A0);
-  static const Color darkBorder = Color(0xFF222E35);
+  // Dark Mode Surfaces (Default Convo Theme)
+  static const Color darkBackground = midnightNavy;
+  static const Color darkSurface = deepSlate;
+  static const Color darkSurfaceVariant = slateBlue;
+  static const Color darkTextPrimary = softWhite;
+  static const Color darkTextSecondary = mutedBlueGrey;
+  static const Color darkBorder = Color(0xFF243449);
+
+  // Light Mode Surfaces (Optional in Settings)
+  static const Color lightBackground = Color(0xFFF4F6FC);
+  static const Color lightSurface = pureWhite;
+  static const Color lightSurfaceVariant = Color(0xFFEAEFF8);
+  static const Color lightTextPrimary = Color(0xFF0F172A);
+  static const Color lightTextSecondary = Color(0xFF64748B);
+  static const Color lightBorder = Color(0xFFDCE3F0);
 
   // Chat Canvas & Bubbles
-  static const Color chatCanvasLight = Color(0xFFEFEAE2);
-  static const Color chatCanvasDark = Color(0xFF0B141A);
-  static const Color sentBubbleLight = Color(0xFFD9FDD3);
+  static const Color chatCanvasDark = midnightNavy;
+  static const Color chatCanvasLight = Color(0xFFF1F4FA);
+  static const Color sentBubbleDark = electricViolet;
+  static const Color receivedBubbleDark = slateBlue;
+  static const Color sentBubbleLight = electricViolet;
   static const Color receivedBubbleLight = pureWhite;
-  static const Color sentBubbleDark = Color(0xFF005C4B);
-  static const Color receivedBubbleDark = Color(0xFF202C33);
 
   // Semantic Status
-  static const Color successGreen = Color(0xFF16A34A);
-  static const Color errorRed = Color(0xFFDC2626);
-  static const Color warningAmber = Color(0xFFD97706);
-  static const Color onlineGreen = Color(0xFF25D366);
+  static const Color successGreen = Color(0xFF22C55E);
+  static const Color errorRed = Color(0xFFEF4444);
+  static const Color warningAmber = Color(0xFFF59E0B);
+  static const Color onlineCyan = cyanAccent;
 
-  // Deterministic avatar accent colors for users without a profile photo.
+  // Deterministic avatar accent colors
   static const List<Color> avatarPalette = [
-    Color(0xFF008069),
-    Color(0xFF00A884),
+    electricViolet,
+    Color(0xFF5E3CE8),
     Color(0xFF0284C7),
-    Color(0xFF0D9488),
-    Color(0xFF4F46E5),
-    Color(0xFF7C3AED),
-    Color(0xFFDB2777),
-    Color(0xFFEA580C),
+    cyanAccent,
+    Color(0xFF8B5CF6),
+    Color(0xFFEC4899),
+    Color(0xFF0EA5E9),
+    Color(0xFF6366F1),
   ];
 
   static Color avatarColorFor(String seed) {
-    if (seed.isEmpty) return primaryGreen;
+    if (seed.isEmpty) return electricViolet;
     var hash = 0;
     for (final code in seed.codeUnits) {
       hash = (hash * 31 + code) & 0x7fffffff;

@@ -64,7 +64,7 @@ class UserTile extends StatelessWidget {
                             trailingTime!,
                             style: theme.textTheme.bodySmall?.copyWith(
                               color: unreadCount > 0
-                                  ? AppColors.accentGreen
+                                  ? AppColors.cyanAccent
                                   : theme.colorScheme.onSurfaceVariant,
                               fontWeight: unreadCount > 0
                                   ? FontWeight.w700
@@ -100,7 +100,7 @@ class UserTile extends StatelessWidget {
                               vertical: 2,
                             ),
                             decoration: BoxDecoration(
-                              color: AppColors.accentGreen,
+                              color: AppColors.electricViolet,
                               borderRadius: BorderRadius.circular(12),
                             ),
                             child: Text(

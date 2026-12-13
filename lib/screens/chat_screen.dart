@@ -650,6 +650,21 @@ class _MessageComposer extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.end,
         children: [
+          IconButton(
+            tooltip: 'Quick emoji',
+            onPressed: () {
+              final current = controller.text;
+              controller.text = '$current😊';
+              controller.selection = TextSelection.fromPosition(
+                TextPosition(offset: controller.text.length),
+              );
+              focusNode.requestFocus();
+            },
+            icon: Icon(
+              Icons.emoji_emotions_outlined,
+              color: theme.colorScheme.onSurfaceVariant,
+            ),
+          ),
           Expanded(
             child: TextField(
               controller: controller,
@@ -661,8 +676,7 @@ class _MessageComposer extends StatelessWidget {
               decoration: InputDecoration(
                 hintText: 'Type a message...',
                 filled: true,
-                fillColor: theme.colorScheme.surfaceContainerHighest
-                    .withValues(alpha: 0.65),
+                fillColor: theme.colorScheme.surfaceContainerHighest,
                 contentPadding: const EdgeInsets.symmetric(
                   horizontal: 18,
                   vertical: 12,
@@ -677,8 +691,8 @@ class _MessageComposer extends StatelessWidget {
                 ),
                 focusedBorder: OutlineInputBorder(
                   borderRadius: BorderRadius.circular(24),
-                  borderSide: BorderSide(
-                    color: theme.colorScheme.primary,
+                  borderSide: const BorderSide(
+                    color: AppColors.electricViolet,
                     width: 1.5,
                   ),
                 ),
@@ -694,7 +708,7 @@ class _MessageComposer extends StatelessWidget {
               style: FilledButton.styleFrom(
                 padding: EdgeInsets.zero,
                 shape: const CircleBorder(),
-                backgroundColor: theme.colorScheme.primary,
+                backgroundColor: AppColors.electricViolet,
               ),
               child: isSending
                   ? SizedBox(

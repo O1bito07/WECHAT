@@ -2,7 +2,6 @@ import 'package:firebase_auth/firebase_auth.dart';
 import 'package:material_ui/material_ui.dart';
 import '../models/chat_model.dart';
 import '../models/user_model.dart';
-import '../services/auth_service.dart';
 import '../services/chat_service.dart';
 import '../services/firestore_service.dart';
 import '../utils/app_colors.dart';
@@ -17,9 +16,10 @@ import 'profile_screen.dart';
 import 'settings_screen.dart';
 import 'user_search_screen.dart';
 
-/// Main authenticated dashboard with WhatsApp-inspired navigation:
-/// Bottom navigation (Chats, Search, Profile, Settings) on mobile and
-/// a two-panel messaging layout on desktop/web.
+enum _ChatFilter { all, unread, recent }
+
+/// Main authenticated Convo shell with Top Navigation (Chats, Discover,
+/// Profile, Settings), redesigned chat list, and two-panel desktop layout.
 class HomeScreen extends StatefulWidget {
   static const String routeName = '/home';
 
@@ -33,43 +33,18 @@ class HomeScreen extends StatefulWidget {
 
 class _HomeScreenState extends State<HomeScreen> {
   final _searchController = TextEditingController();
-  final _authService = AuthService();
   final _firestoreService = FirestoreService();
   final _chatService = ChatService();
 
   String _searchQuery = '';
-  int _navIndex = 0; // 0: Chats, 1: Search, 2: Profile, 3: Settings
+  int _navIndex = 0; // 0: Chats, 1: Discover, 2: Profile, 3: Settings
+  _ChatFilter _chatFilter = _ChatFilter.all;
   UserModel? _selectedPeer;
 
   @override
   void dispose() {
     _searchController.dispose();
     super.dispose();
-  }
-
-  Future<void> _confirmLogout() async {
-    final shouldLogout = await showDialog<bool>(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Log out of Convo?'),
-        content: const Text('You can sign back in anytime with your email.'),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.of(dialogContext).pop(false),
-            child: const Text('Cancel'),
-          ),
-          FilledButton(
-            style: FilledButton.styleFrom(backgroundColor: AppColors.errorRed),
-            onPressed: () => Navigator.of(dialogContext).pop(true),
-            child: const Text('Logout'),
-          ),
-        ],
-      ),
-    );
-
-    if (shouldLogout == true) {
-      await _authService.signOut();
-    }
   }
 
   void _openConversation(String currentUid, UserModel peer, bool isWide) {
@@ -118,192 +93,139 @@ class _HomeScreenState extends State<HomeScreen> {
               photoURL: authUser.photoURL ?? '',
             );
 
-        return Scaffold(
-          appBar: AppBar(
-            backgroundColor: theme.brightness == Brightness.dark
-                ? AppColors.darkSurface
-                : AppColors.primaryGreen,
-            foregroundColor: AppColors.pureWhite,
-            titleTextStyle: const TextStyle(
-              color: AppColors.pureWhite,
-              fontSize: 20,
-              fontWeight: FontWeight.w700,
-              letterSpacing: 0.4,
-            ),
-            title: const Text('Convo'),
-            actions: [
-              IconButton(
-                tooltip: 'Search by @username',
-                onPressed: () {
-                  if (isWide) {
-                    setState(() => _navIndex = 1);
-                  } else {
-                    Navigator.of(context).pushNamed('/search');
-                  }
-                },
-                icon: const Icon(Icons.search_rounded),
-              ),
-              PopupMenuButton<String>(
-                icon: const Icon(Icons.more_vert_rounded),
-                onSelected: (value) {
-                  if (value == 'profile') {
-                    Navigator.of(context).pushNamed('/profile');
-                  } else if (value == 'settings') {
-                    Navigator.of(context).pushNamed('/settings');
-                  } else if (value == 'logout') {
-                    _confirmLogout();
-                  }
-                },
-                itemBuilder: (_) => const [
-                  PopupMenuItem(
-                    value: 'profile',
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(Icons.person_outline_rounded),
-                      title: Text('Profile'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'settings',
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(Icons.settings_outlined),
-                      title: Text('Settings'),
-                    ),
-                  ),
-                  PopupMenuItem(
-                    value: 'logout',
-                    child: ListTile(
-                      dense: true,
-                      leading: Icon(Icons.logout_rounded),
-                      title: Text('Logout'),
-                    ),
-                  ),
-                ],
-              ),
-              Padding(
-                padding: const EdgeInsets.only(right: 12, left: 2),
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () => Navigator.of(context).pushNamed('/profile'),
-                  child: UserAvatar(
-                    name: currentUser.name,
-                    photoUrl: currentUser.photoURL,
-                    colorSeed: currentUser.uid,
-                    radius: 16,
-                  ),
-                ),
-              ),
-            ],
-          ),
-          body: StreamBuilder<List<UserModel>>(
-            stream: _firestoreService.streamAllOtherUsers(currentUid),
-            builder: (context, usersSnap) {
-              return StreamBuilder<List<ChatModel>>(
-                stream: _chatService.streamUserChats(currentUid),
-                builder: (context, chatsSnap) {
-                  if (isWide) {
-                    return Row(
+        return StreamBuilder<List<UserModel>>(
+          stream: _firestoreService.streamAllOtherUsers(currentUid),
+          builder: (context, usersSnap) {
+            return StreamBuilder<List<ChatModel>>(
+              stream: _chatService.streamUserChats(currentUid),
+              builder: (context, chatsSnap) {
+                final chats = chatsSnap.data ?? const <ChatModel>[];
+                final totalUnread = chats.fold<int>(
+                  0,
+                  (sum, c) => sum + c.unreadCountFor(currentUid),
+                );
+
+                return Scaffold(
+                  body: SafeArea(
+                    child: Column(
                       children: [
-                        Container(
-                          width: 380,
-                          decoration: BoxDecoration(
-                            color: theme.colorScheme.surface,
-                            border: Border(
-                              right: BorderSide(
-                                color: theme.colorScheme.outline,
-                              ),
-                            ),
-                          ),
-                          child: Column(
-                            children: [
-                              Expanded(
-                                child: _buildTabContent(
-                                  context: context,
-                                  theme: theme,
-                                  currentUser: currentUser,
-                                  usersSnap: usersSnap,
-                                  chatsSnap: chatsSnap,
-                                  themeController: themeController,
-                                  isWide: true,
-                                ),
-                              ),
-                              _buildBottomNav(theme),
-                            ],
-                          ),
+                        _TopNavBar(
+                          currentUser: currentUser,
+                          selectedIndex: _navIndex,
+                          totalUnread: totalUnread,
+                          isWide: isWide,
+                          onSelectIndex: (idx) =>
+                              setState(() => _navIndex = idx),
+                          onAvatarTap: () => setState(() => _navIndex = 2),
                         ),
                         Expanded(
-                          child: _selectedPeer != null
-                              ? ChatScreen(
-                                  key: ValueKey(_selectedPeer!.uid),
-                                  currentUid: currentUid,
-                                  peerUser: _selectedPeer!,
-                                  embedded: true,
-                                )
-                              : _EmptyDetailPane(
-                                  currentUser: currentUser,
-                                  onSearchTap: () =>
-                                      setState(() => _navIndex = 1),
-                                ),
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 220),
+                            child: _buildBody(
+                              context: context,
+                              theme: theme,
+                              currentUser: currentUser,
+                              usersSnap: usersSnap,
+                              chatsSnap: chatsSnap,
+                              themeController: themeController,
+                              isWide: isWide,
+                            ),
+                          ),
                         ),
                       ],
-                    );
-                  }
-
-                  return _buildTabContent(
-                    context: context,
-                    theme: theme,
-                    currentUser: currentUser,
-                    usersSnap: usersSnap,
-                    chatsSnap: chatsSnap,
-                    themeController: themeController,
-                    isWide: false,
-                  );
-                },
-              );
-            },
-          ),
-          bottomNavigationBar: isWide ? null : _buildBottomNav(theme),
-          floatingActionButton: (!isWide && _navIndex == 0)
-              ? FloatingActionButton(
-                  onPressed: () => setState(() => _navIndex = 1),
-                  backgroundColor: AppColors.primaryGreen,
-                  foregroundColor: AppColors.pureWhite,
-                  tooltip: 'New Chat',
-                  child: const Icon(Icons.add_comment_rounded),
-                )
-              : null,
+                    ),
+                  ),
+                );
+              },
+            );
+          },
         );
       },
     );
   }
 
-  Widget _buildBottomNav(ThemeData theme) {
-    return NavigationBar(
-      selectedIndex: _navIndex,
-      onDestinationSelected: (index) => setState(() => _navIndex = index),
-      destinations: const [
-        NavigationDestination(
-          icon: Icon(Icons.chat_outlined),
-          selectedIcon: Icon(Icons.chat_rounded),
-          label: 'Chats',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.search_rounded),
-          selectedIcon: Icon(Icons.person_search_rounded),
-          label: 'Search',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.person_outline_rounded),
-          selectedIcon: Icon(Icons.person_rounded),
-          label: 'Profile',
-        ),
-        NavigationDestination(
-          icon: Icon(Icons.settings_outlined),
-          selectedIcon: Icon(Icons.settings_rounded),
-          label: 'Settings',
-        ),
-      ],
+  Widget _buildBody({
+    required BuildContext context,
+    required ThemeData theme,
+    required UserModel currentUser,
+    required AsyncSnapshot<List<UserModel>> usersSnap,
+    required AsyncSnapshot<List<ChatModel>> chatsSnap,
+    required ThemeController themeController,
+    required bool isWide,
+  }) {
+    if (!isWide) {
+      return _buildTabContent(
+        context: context,
+        theme: theme,
+        currentUser: currentUser,
+        usersSnap: usersSnap,
+        chatsSnap: chatsSnap,
+        themeController: themeController,
+        isWide: false,
+      );
+    }
+
+    if (_navIndex != 0) {
+      return _buildTabContent(
+        context: context,
+        theme: theme,
+        currentUser: currentUser,
+        usersSnap: usersSnap,
+        chatsSnap: chatsSnap,
+        themeController: themeController,
+        isWide: true,
+      );
+    }
+
+    return Padding(
+      padding: const EdgeInsets.all(16),
+      child: Row(
+        children: [
+          Container(
+            width: 370,
+            decoration: BoxDecoration(
+              color: theme.colorScheme.surface,
+              borderRadius: BorderRadius.circular(22),
+              border: Border.all(color: theme.colorScheme.outline),
+            ),
+            child: ClipRRect(
+              borderRadius: BorderRadius.circular(22),
+              child: _buildChatsPanel(
+                context: context,
+                theme: theme,
+                currentUser: currentUser,
+                usersSnap: usersSnap,
+                chatsSnap: chatsSnap,
+                isWide: true,
+              ),
+            ),
+          ),
+          const SizedBox(width: 16),
+          Expanded(
+            child: Container(
+              decoration: BoxDecoration(
+                color: theme.colorScheme.surface,
+                borderRadius: BorderRadius.circular(22),
+                border: Border.all(color: theme.colorScheme.outline),
+              ),
+              child: ClipRRect(
+                borderRadius: BorderRadius.circular(22),
+                child: _selectedPeer != null
+                    ? ChatScreen(
+                        key: ValueKey(_selectedPeer!.uid),
+                        currentUid: currentUser.uid,
+                        peerUser: _selectedPeer!,
+                        embedded: true,
+                      )
+                    : _EmptyDetailPane(
+                        currentUser: currentUser,
+                        onDiscoverTap: () => setState(() => _navIndex = 1),
+                      ),
+              ),
+            ),
+          ),
+        ],
+      ),
     );
   }
 
@@ -356,7 +278,7 @@ class _HomeScreenState extends State<HomeScreen> {
 
     final cleanedQuery =
         Validators.normalizeUsername(_searchQuery).toLowerCase();
-    final filteredChats = cleanedQuery.isEmpty
+    var filteredChats = cleanedQuery.isEmpty
         ? chats
         : chats.where((chat) {
             final peerId = chat.otherParticipantId(currentUser.uid);
@@ -366,15 +288,53 @@ class _HomeScreenState extends State<HomeScreen> {
                 peer.usernameLowercase.contains(cleanedQuery);
           }).toList();
 
+    if (_chatFilter == _ChatFilter.unread) {
+      filteredChats = filteredChats
+          .where((c) => c.unreadCountFor(currentUser.uid) > 0)
+          .toList();
+    } else if (_chatFilter == _ChatFilter.recent) {
+      final cutoff = DateTime.now().subtract(const Duration(days: 7));
+      filteredChats = filteredChats
+          .where(
+            (c) =>
+                c.lastMessageTime != null &&
+                c.lastMessageTime!.isAfter(cutoff),
+          )
+          .toList();
+    }
+
     return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
       children: [
         Padding(
-          padding: const EdgeInsets.fromLTRB(14, 12, 14, 8),
+          padding: const EdgeInsets.fromLTRB(18, 16, 18, 10),
+          child: Row(
+            children: [
+              Text(
+                'Messages',
+                style: theme.textTheme.titleLarge?.copyWith(
+                  fontWeight: FontWeight.w700,
+                ),
+              ),
+              const Spacer(),
+              IconButton(
+                tooltip: 'Discover people',
+                onPressed: () => setState(() => _navIndex = 1),
+                icon: const Icon(
+                  Icons.person_add_alt_1_rounded,
+                  color: AppColors.electricViolet,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
           child: TextField(
             controller: _searchController,
             onChanged: (value) => setState(() => _searchQuery = value.trim()),
             decoration: InputDecoration(
-              hintText: 'Search chats or @username...',
+              hintText: 'Search people or @username...',
               prefixIcon: const Icon(Icons.search_rounded),
               suffixIcon: _searchQuery.isNotEmpty
                   ? IconButton(
@@ -387,6 +347,30 @@ class _HomeScreenState extends State<HomeScreen> {
                     )
                   : null,
             ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(16, 10, 16, 6),
+          child: Row(
+            children: [
+              _FilterPill(
+                label: 'All',
+                selected: _chatFilter == _ChatFilter.all,
+                onTap: () => setState(() => _chatFilter = _ChatFilter.all),
+              ),
+              const SizedBox(width: 8),
+              _FilterPill(
+                label: 'Unread',
+                selected: _chatFilter == _ChatFilter.unread,
+                onTap: () => setState(() => _chatFilter = _ChatFilter.unread),
+              ),
+              const SizedBox(width: 8),
+              _FilterPill(
+                label: 'Recent',
+                selected: _chatFilter == _ChatFilter.recent,
+                onTap: () => setState(() => _chatFilter = _ChatFilter.recent),
+              ),
+            ],
           ),
         ),
         Expanded(
@@ -442,31 +426,38 @@ class _HomeScreenState extends State<HomeScreen> {
           child: Column(
             mainAxisSize: MainAxisSize.min,
             children: [
-              Icon(
-                Icons.chat_bubble_outline_rounded,
-                size: 46,
-                color: theme.colorScheme.primary.withValues(alpha: 0.75),
+              Container(
+                padding: const EdgeInsets.all(16),
+                decoration: BoxDecoration(
+                  color: AppColors.electricViolet.withValues(alpha: 0.14),
+                  shape: BoxShape.circle,
+                ),
+                child: const Icon(
+                  Icons.forum_outlined,
+                  size: 38,
+                  color: AppColors.electricViolet,
+                ),
               ),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
                 _searchQuery.isNotEmpty
                     ? 'No matching conversations'
-                    : 'No recent conversations',
+                    : 'No conversations yet',
                 style: theme.textTheme.titleMedium,
               ),
               const SizedBox(height: 6),
               Text(
                 _searchQuery.isNotEmpty
-                    ? 'Try searching in the Search tab by @username.'
-                    : 'Search for a user by @username to start chatting!',
+                    ? 'Try Discover to find users by @username.'
+                    : 'Tap Discover to find friends by @username and start chatting.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 16),
-              FilledButton.tonalIcon(
+              FilledButton.icon(
                 onPressed: () => setState(() => _navIndex = 1),
-                icon: const Icon(Icons.person_search_rounded),
-                label: const Text('Find by @username'),
+                icon: const Icon(Icons.explore_rounded),
+                label: const Text('Discover Users'),
               ),
             ],
           ),
@@ -475,9 +466,9 @@ class _HomeScreenState extends State<HomeScreen> {
     }
 
     return ListView.separated(
-      padding: const EdgeInsets.fromLTRB(8, 4, 8, 80),
+      padding: const EdgeInsets.fromLTRB(12, 6, 12, 20),
       itemCount: filteredChats.length,
-      separatorBuilder: (_, _) => const Divider(height: 1, indent: 72),
+      separatorBuilder: (_, _) => const SizedBox(height: 6),
       itemBuilder: (context, index) {
         final chat = filteredChats[index];
         final peerId = chat.otherParticipantId(currentUser.uid);
@@ -492,14 +483,23 @@ class _HomeScreenState extends State<HomeScreen> {
             chat.lastSenderId == currentUser.uid ? 'You: ' : '';
         final preview = chat.lastMessage.isNotEmpty
             ? '$previewPrefix${chat.lastMessage}'
-            : 'No messages yet';
+            : (peer.formattedUsername.isNotEmpty
+                ? peer.formattedUsername
+                : 'No messages yet');
 
-        return Container(
+        return AnimatedContainer(
+          duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
             color: isSelected
-                ? theme.colorScheme.primaryContainer.withValues(alpha: 0.55)
-                : Colors.transparent,
-            borderRadius: BorderRadius.circular(14),
+                ? AppColors.electricViolet.withValues(alpha: 0.22)
+                : theme.colorScheme.surfaceContainerHighest
+                    .withValues(alpha: 0.55),
+            borderRadius: BorderRadius.circular(16),
+            border: Border.all(
+              color: isSelected
+                  ? AppColors.electricViolet
+                  : theme.colorScheme.outline.withValues(alpha: 0.6),
+            ),
           ),
           child: UserTile(
             user: peer,
@@ -518,13 +518,223 @@ class _HomeScreenState extends State<HomeScreen> {
   }
 }
 
+class _TopNavBar extends StatelessWidget {
+  final UserModel currentUser;
+  final int selectedIndex;
+  final int totalUnread;
+  final bool isWide;
+  final ValueChanged<int> onSelectIndex;
+  final VoidCallback onAvatarTap;
+
+  const _TopNavBar({
+    required this.currentUser,
+    required this.selectedIndex,
+    required this.totalUnread,
+    required this.isWide,
+    required this.onSelectIndex,
+    required this.onAvatarTap,
+  });
+
+  static const _items = [
+    (0, 'Chats', Icons.chat_bubble_outline_rounded),
+    (1, 'Discover', Icons.explore_outlined),
+    (2, 'Profile', Icons.person_outline_rounded),
+    (3, 'Settings', Icons.settings_outlined),
+  ];
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return Container(
+      decoration: BoxDecoration(
+        color: theme.colorScheme.surface,
+        border: Border(
+          bottom: BorderSide(color: theme.colorScheme.outline),
+        ),
+      ),
+      padding: EdgeInsets.symmetric(
+        horizontal: isWide ? 24 : 16,
+        vertical: 10,
+      ),
+      child: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          Row(
+            children: [
+              const ConvoWordmark(fontSize: 28),
+              if (isWide) ...[
+                const Spacer(),
+                ..._items.map(
+                  (item) => Padding(
+                    padding: const EdgeInsets.symmetric(horizontal: 4),
+                    child: _TopNavItem(
+                      label: item.$2,
+                      selected: selectedIndex == item.$1,
+                      onTap: () => onSelectIndex(item.$1),
+                    ),
+                  ),
+                ),
+                const Spacer(),
+              ] else
+                const Spacer(),
+              Stack(
+                clipBehavior: Clip.none,
+                children: [
+                  IconButton(
+                    tooltip: totalUnread > 0
+                        ? '$totalUnread unread messages'
+                        : 'Notifications',
+                    onPressed: () => onSelectIndex(0),
+                    icon: const Icon(Icons.notifications_none_rounded),
+                  ),
+                  if (totalUnread > 0)
+                    Positioned(
+                      right: 10,
+                      top: 10,
+                      child: Container(
+                        width: 9,
+                        height: 9,
+                        decoration: const BoxDecoration(
+                          color: AppColors.cyanAccent,
+                          shape: BoxShape.circle,
+                        ),
+                      ),
+                    ),
+                ],
+              ),
+              const SizedBox(width: 6),
+              InkWell(
+                borderRadius: BorderRadius.circular(24),
+                onTap: onAvatarTap,
+                child: UserAvatar(
+                  name: currentUser.name,
+                  photoUrl: currentUser.photoURL,
+                  colorSeed: currentUser.uid,
+                  radius: 18,
+                  isOnline: true,
+                ),
+              ),
+            ],
+          ),
+          if (!isWide) ...[
+            const SizedBox(height: 10),
+            Row(
+              children: _items
+                  .map(
+                    (item) => Expanded(
+                      child: _TopNavItem(
+                        label: item.$2,
+                        selected: selectedIndex == item.$1,
+                        compact: true,
+                        onTap: () => onSelectIndex(item.$1),
+                      ),
+                    ),
+                  )
+                  .toList(),
+            ),
+          ],
+        ],
+      ),
+    );
+  }
+}
+
+class _TopNavItem extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final bool compact;
+  final VoidCallback onTap;
+
+  const _TopNavItem({
+    required this.label,
+    required this.selected,
+    this.compact = false,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(12),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 180),
+        padding: EdgeInsets.symmetric(
+          horizontal: compact ? 6 : 16,
+          vertical: compact ? 8 : 9,
+        ),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.electricViolet.withValues(alpha: 0.16)
+              : Colors.transparent,
+          borderRadius: BorderRadius.circular(12),
+        ),
+        child: Text(
+          label,
+          textAlign: TextAlign.center,
+          maxLines: 1,
+          overflow: TextOverflow.ellipsis,
+          style: theme.textTheme.titleSmall?.copyWith(
+            color: selected
+                ? AppColors.electricViolet
+                : theme.colorScheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _FilterPill extends StatelessWidget {
+  final String label;
+  final bool selected;
+  final VoidCallback onTap;
+
+  const _FilterPill({
+    required this.label,
+    required this.selected,
+    required this.onTap,
+  });
+
+  @override
+  Widget build(BuildContext context) {
+    final theme = Theme.of(context);
+    return InkWell(
+      onTap: onTap,
+      borderRadius: BorderRadius.circular(20),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 160),
+        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 6),
+        decoration: BoxDecoration(
+          color: selected
+              ? AppColors.electricViolet
+              : theme.colorScheme.surfaceContainerHighest,
+          borderRadius: BorderRadius.circular(20),
+        ),
+        child: Text(
+          label,
+          style: TextStyle(
+            fontSize: 12.5,
+            fontWeight: FontWeight.w600,
+            color: selected
+                ? AppColors.softWhite
+                : theme.colorScheme.onSurfaceVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
 class _EmptyDetailPane extends StatelessWidget {
   final UserModel currentUser;
-  final VoidCallback onSearchTap;
+  final VoidCallback onDiscoverTap;
 
   const _EmptyDetailPane({
     required this.currentUser,
-    required this.onSearchTap,
+    required this.onDiscoverTap,
   });
 
   @override
@@ -539,9 +749,9 @@ class _EmptyDetailPane extends StatelessWidget {
             mainAxisSize: MainAxisSize.min,
             children: [
               const ConvoLogo(size: 72, showTitle: true),
-              const SizedBox(height: 12),
+              const SizedBox(height: 14),
               Text(
-                'Hello, ${currentUser.name}!',
+                'Hello, ${currentUser.name}',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.titleLarge,
               ),
@@ -550,22 +760,22 @@ class _EmptyDetailPane extends StatelessWidget {
                 Text(
                   currentUser.formattedUsername,
                   style: theme.textTheme.bodyMedium?.copyWith(
-                    color: theme.colorScheme.primary,
+                    color: AppColors.cyanAccent,
                     fontWeight: FontWeight.w600,
                   ),
                 ),
               ],
-              const SizedBox(height: 8),
+              const SizedBox(height: 10),
               Text(
-                'Select a conversation on the left or search by @username to start chatting in real time.',
+                'Select a conversation on the left or open Discover to find someone by @username.',
                 textAlign: TextAlign.center,
                 style: theme.textTheme.bodyMedium,
               ),
               const SizedBox(height: 20),
               FilledButton.icon(
-                onPressed: onSearchTap,
-                icon: const Icon(Icons.person_search_rounded),
-                label: const Text('Find by @username'),
+                onPressed: onDiscoverTap,
+                icon: const Icon(Icons.explore_rounded),
+                label: const Text('Discover Users'),
               ),
             ],
           ),
